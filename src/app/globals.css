@@ -48,3 +48,42 @@ input:focus,textarea:focus,select:focus{border-color:#7397f7;box-shadow:0 0 0 4p
 .format-carousel{background:#eee9ff;color:#6945bc;border-color:#ddd0ff}
 .format-reel{background:#ffe9f0;color:#c13e70;border-color:#ffd0df}
 .format-story{background:#fff1d9;color:#a66a12;border-color:#ffe1ad}
+
+/* Clients directory — list and card layouts */
+.clients-toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;margin:22px 0 16px}
+.client-tabs,.clients-actions,.view-switch{display:flex;align-items:center;gap:6px}
+.client-tabs button{padding:11px 13px;border:0;border-bottom:2px solid transparent;background:transparent;color:#68758d;font-size:13px;white-space:nowrap}
+.client-tabs button.selected{color:#315fca;border-color:#5279e8;font-weight:700}
+.client-tabs button span{color:#8b97aa}
+.clients-actions{margin-left:auto;gap:9px}
+.client-search{display:flex;align-items:center;gap:8px;padding:0 11px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.72);color:#8190a8}
+.client-search input{width:220px;border:0!important;box-shadow:none!important;background:transparent!important;padding:10px 0}
+.clients-actions select{padding:9px 12px;width:auto}
+.view-switch{padding:3px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.65)}
+.view-switch button{display:flex;align-items:center;gap:6px;padding:8px 11px;border:0;border-radius:9px;background:transparent;color:#71809a;font-size:12px}
+.view-switch button.selected{background:linear-gradient(120deg,#e8efff,#f8faff);color:#315fca;box-shadow:0 1px 4px rgba(40,70,130,.08)}
+.clients-table-wrap{overflow-x:auto;border-top:1px solid var(--line)}
+.clients-table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+.clients-table th{padding:14px 12px;color:#78859b;font-weight:600;border-bottom:1px solid var(--line)}
+.clients-table td{padding:12px;border-bottom:1px solid rgba(132,157,207,.13);color:#46536a}
+.clients-table tbody tr{transition:background .18s}
+.clients-table tbody tr:hover{background:rgba(231,239,255,.5)}
+.client-identity{display:inline-flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none}
+.client-identity strong{font-size:13px}
+.client-avatar{display:inline-grid;place-items:center;width:38px;height:38px;flex:none;border:1px solid rgba(132,157,207,.2);border-radius:13px;background:linear-gradient(145deg,#fff,#edf3ff);color:#4266c5;font-weight:700}
+.client-avatar.large{width:58px;height:58px;border-radius:17px;font-size:19px}
+.health-dot,.client-active i,.health-label i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#19b887;box-shadow:0 0 0 4px rgba(25,184,135,.1)}
+.client-owner{display:inline-flex;align-items:center;gap:8px}
+.owner-mark{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;background:linear-gradient(140deg,#536de0,#849bff);color:white;font-weight:700;font-size:11px}
+.clients-card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.client-profile-card{display:flex;flex-direction:column;min-width:0;padding:18px;border:1px solid var(--line);border-radius:19px;background:rgba(255,255,255,.72);backdrop-filter:blur(18px);box-shadow:0 8px 26px rgba(40,75,140,.045);color:inherit;text-decoration:none;transition:transform .2s,border-color .2s,box-shadow .2s}
+.client-profile-card:hover{transform:translateY(-3px);border-color:rgba(90,130,235,.35);box-shadow:0 15px 34px rgba(40,75,140,.11)}
+.client-card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.client-active{display:flex;align-items:center;gap:7px;color:#168a68;font-size:11px}
+.client-profile-card h3{margin:0 0 4px;font-size:16px}
+.client-profile-card>p{margin:0 0 17px;font-size:12px}
+.client-card-details{display:grid;grid-template-columns:1fr 1fr;gap:13px 10px;margin:4px 0 18px}
+.client-card-details>span{display:flex;flex-direction:column;gap:5px;color:#8995a8;font-size:10px}
+.client-card-details strong{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere;color:#43516a;font-size:11px;font-weight:600}
+.client-card-open{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:12px;border-top:1px solid var(--line);color:#4169d5;font-size:12px;font-weight:650}
+@media(max-width:850px){.clients-toolbar{align-items:stretch}.clients-actions{width:100%;flex-wrap:wrap;margin:0}.client-search{flex:1}.client-search input{width:100%;min-width:80px}.client-tabs{overflow-x:auto;width:100%}}
