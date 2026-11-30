@@ -1,1 +1,3 @@
-import type { Metadata } from "next"; import "./globals.css"; export const metadata: Metadata={title:"Tri Digital Agency OS",description:"Central de gestão da Tri Digital"}; export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="pt-BR"><body>{children}</body></html>}
+import type {Metadata} from "next";import "./globals.css";import {WorkspaceProvider} from "@/components/workspace-provider";import AppShell from "@/components/app-shell";
+export const metadata:Metadata={title:"Tri Digital Agency OS",description:"Central de gestão da Tri Digital"};
+export default function RootLayout({children}:{children:React.ReactNode}){return <html lang="pt-BR"><body><WorkspaceProvider><AppShell>{children}</AppShell></WorkspaceProvider></body></html>}
