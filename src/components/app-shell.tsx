@@ -5,7 +5,7 @@ import {useEffect,useState} from "react";
 import {useWorkspace} from "./workspace-provider";
 import {supabaseBrowser} from "@/lib/supabase/client";
 import {LayoutDashboard,CheckSquare,FolderKanban,Users,FileText,Handshake,CalendarDays,Library,Wallet,ChartNoAxesCombined,Settings,ChevronDown,ChevronRight,LogOut,PanelLeftClose,PanelLeftOpen,BrainCircuit,Send,Clapperboard} from "lucide-react";
-const groups=[
+type NavItem={label:string;href:string;icon:React.ComponentType<any>;soon?:boolean;expand?:boolean};\ntype NavGroup={title:string;items:NavItem[]};\nconst groups:NavGroup[]=[
  {title:"Menu",items:[
   {label:"Dashboard",href:"/",icon:LayoutDashboard},
   {label:"Tarefas",href:"/production",icon:CheckSquare},
