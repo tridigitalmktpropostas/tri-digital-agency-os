@@ -12,9 +12,9 @@ const groups=[
   {label:"Projetos",href:"/projects",icon:FolderKanban},
   {label:"Clientes",href:"/clients",icon:Users},
   {label:"Propostas",href:"/proposals",icon:FileText},
-  {label:"CRM",href:"/crm",icon:Handshake,soon:true},
+  {label:"CRM",href:"/crm",icon:Handshake},
   {label:"Conteúdo",href:"/calendar",icon:CalendarDays},
-  {label:"Catálogo",href:"/catalog",icon:Library,soon:true},
+  {label:"Catálogo",href:"/catalog",icon:Library},
   {label:"Financeiro",href:"/finance",icon:Wallet},
   {label:"Relatórios",href:"/reports",icon:ChartNoAxesCombined,expand:true},
   {label:"Configurações",href:"/settings",icon:Settings}
