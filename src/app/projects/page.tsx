@@ -1,0 +1,1 @@
+import GlobalModule from "@/components/global-module";export default function Page(){return <GlobalModule kind="projects"/>}
