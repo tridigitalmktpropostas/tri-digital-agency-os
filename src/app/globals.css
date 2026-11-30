@@ -40,3 +40,11 @@ input:focus,textarea:focus,select:focus{border-color:#7397f7;box-shadow:0 0 0 4p
 .editor-actionbar .approval-control{display:flex;align-items:center;gap:7px;border:1px solid rgba(43,172,123,.18);background:linear-gradient(120deg,#e7faf2,#f4fffa);color:#16845f;border-radius:12px;padding:9px 12px;font-size:12px;font-weight:700;white-space:nowrap}
 .editor-actionbar .approval-control svg{width:16px;height:16px}
 @media(max-width:760px){.editor-actionbar{max-width:100%;overflow-x:auto}.editor-actionbar .approval-control{padding:8px}.side{backdrop-filter:none}}
+
+/* Content format tags */
+.content-card{gap:6px;align-content:start}
+.format-tag{display:inline-flex;align-items:center;justify-content:center;width:max-content;max-width:100%;padding:4px 9px;border-radius:7px;font-size:9px;font-weight:800;letter-spacing:.055em;text-transform:uppercase;line-height:1.2;border:1px solid transparent}
+.format-post{background:#e8f0ff;color:#315fca;border-color:#cbdcff}
+.format-carousel{background:#eee9ff;color:#6945bc;border-color:#ddd0ff}
+.format-reel{background:#ffe9f0;color:#c13e70;border-color:#ffd0df}
+.format-story{background:#fff1d9;color:#a66a12;border-color:#ffe1ad}
