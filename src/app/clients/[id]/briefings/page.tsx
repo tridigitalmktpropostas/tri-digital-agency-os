@@ -54,7 +54,7 @@ export default function ClientBriefingsPage(){
  const [rows,setRows]=useState<Briefing[]>([]);
  const [notes,setNotes]=useState<KnowledgeNote[]>([]);
  const [selected,setSelected]=useState<Briefing|null>(null);
- const [title,setTitle]=useState("Briefing estratégico");
+ const [title,setTitle]=useState("Briefing: baseado nele criaremos o seu projeto!");
  const [questions,setQuestions]=useState<Question[]>(starter);
  const [answersOpen,setAnswersOpen]=useState(false);
  const [busy,setBusy]=useState(false);
@@ -91,7 +91,7 @@ export default function ClientBriefingsPage(){
   setSelected(row);setTitle(row.title);setQuestions(Array.isArray(row.questions)?row.questions:[]);setAnswersOpen(false);setNotice("");setError("");
  }
  function fresh(){
-  setSelected(null);setTitle("Briefing estratégico");setQuestions(starter.map(q=>({...q,options:q.options?[...q.options]:undefined})));setAnswersOpen(false);setNotice("");setError("");
+  setSelected(null);setTitle("Briefing: baseado nele criaremos o seu projeto!");setQuestions(starter.map(q=>({...q,options:q.options?[...q.options]:undefined})));setAnswersOpen(false);setNotice("");setError("");
  }
  function addQuestion(){
   if(!newLabel.trim())return;
