@@ -151,3 +151,11 @@ input:focus,textarea:focus,select:focus{border-color:#7397f7;box-shadow:0 0 0 4p
 .status.changes_requested{background:#fff0f0;color:#c73535}
 .status.draft{background:#f2f3f5;color:#626977}
 @media(max-width:900px){.editor-body{grid-template-columns:1fr}.editor-preview{border-right:0;border-bottom:1px solid #eceef2;max-height:460px}.social-preview{max-height:410px}}
+
+/* Publication status is independent from approval status */
+.editor-actionbar .publication-control{border:1px solid #dfe3eb;border-radius:12px;padding:9px 12px;background:#fff;color:#626977;font-size:12px;font-weight:700;white-space:nowrap;min-width:145px;max-width:190px}
+.editor-actionbar .publication-not_scheduled{background:#fff;color:#626977;border-color:#dfe2e8}
+.editor-actionbar .publication-scheduled{background:#edf4ff;color:#315fca;border-color:#cbdcff}
+.editor-actionbar .publication-publish_now{background:#fff5e8;color:#a65a12;border-color:#f4d2a4}
+.editor-actionbar .publication-published{background:#e7f8ef;color:#16845f;border-color:#a9e4c8}
+@media(max-width:760px){.editor-actionbar .publication-control{padding:8px;min-width:128px}}
