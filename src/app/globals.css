@@ -128,3 +128,26 @@ input:focus,textarea:focus,select:focus{border-color:#7397f7;box-shadow:0 0 0 4p
 .day-cell:has(.content-card),.week-col:has(.content-card){transition:background .15s ease}
 .day-cell[ondragover],.week-col[ondragover]{background:var(--surface-soft,#f5f3ff)}
 .option-row{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid var(--border,#dedee5);border-radius:8px;cursor:pointer}
+
+
+/* Instagram-like publication preview and clear approval states */
+.editor-preview{background:#f7f8fa}
+.social-preview{width:min(100%,360px);max-width:360px;margin:auto;background:#fff;border:1px solid #e5e7eb;border-radius:14px;color:#262626;aspect-ratio:4/5;max-height:calc(100% - 8px);padding:12px;box-shadow:0 2px 10px rgba(20,30,50,.06)}
+.preview-user{gap:9px;font-size:12px;min-height:34px;color:#262626}
+.preview-user .editor-avatar{width:32px;height:32px;flex:0 0 32px}
+.preview-user small{color:#8b9099;margin-left:auto}
+.social-preview>img,.social-preview>video{display:block;width:100%;height:auto;max-height:62%;aspect-ratio:4/5;object-fit:contain;background:#fafafa;border-radius:3px;margin:10px 0 8px;flex:0 1 auto}
+.social-preview>p{font-size:12px;line-height:1.5;color:#262626;max-height:27%;overflow:auto;margin:4px 0;padding:0 2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.preview-empty{flex:1;min-height:130px;background:#fafafa;border:1px dashed #dfe2e8;border-radius:8px;color:#9a9da5;font-size:28px}
+.preview-empty span{font-size:13px;color:#626977}
+.preview-empty small{font-size:11px}
+.story-preview{width:min(100%,300px);max-width:300px;aspect-ratio:9/16;border-radius:18px;padding:12px}
+.editor-actionbar .approval-control.status-in_review{background:#fff7dc;color:#a66b00;border-color:#f3d27b}
+.editor-actionbar .approval-control.status-approved{background:#e7f8ef;color:#16845f;border-color:#a9e4c8}
+.editor-actionbar .approval-control.status-not_approved{background:#fff0f0;color:#c73535;border-color:#f2b6b6}
+.editor-actionbar .approval-control.status-draft{background:#fff;color:#626977;border-color:#dfe2e8}
+.status.in_review{background:#fff4d6;color:#a66b00}
+.status.approved,.status.scheduled,.status.published{background:#e7f8ef;color:#16845f}
+.status.changes_requested{background:#fff0f0;color:#c73535}
+.status.draft{background:#f2f3f5;color:#626977}
+@media(max-width:900px){.editor-body{grid-template-columns:1fr}.editor-preview{border-right:0;border-bottom:1px solid #eceef2;max-height:460px}.social-preview{max-height:410px}}
