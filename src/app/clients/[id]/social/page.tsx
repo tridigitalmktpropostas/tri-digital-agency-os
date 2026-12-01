@@ -1,5 +1,5 @@
 "use client";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Instagram, Link2, Unlink, ShieldCheck, RefreshCw } from "lucide-react";
@@ -8,7 +8,6 @@ import { useWorkspace } from "@/components/workspace-provider";
 
 export default function ClientSocialPage() {
   const { id } = useParams<{id:string}>();
-  const params = useSearchParams();
   const { organization } = useWorkspace();
   const [client, setClient] = useState<any>(null);
   const [accounts, setAccounts] = useState<any[]>([]);
@@ -30,9 +29,10 @@ export default function ClientSocialPage() {
   }
   useEffect(() => { load(); }, [organization?.id, id]);
   useEffect(() => {
-    if (params.get("connected") === "1") setNotice("Instagram conectado com sucesso.");
-    if (params.get("error")) setError("Não foi possível concluir a conexão. Confira as configurações da Meta e tente novamente (" + params.get("error") + ").");
-  }, [params]);
+    const query = new URLSearchParams(window.location.search);
+    if (query.get("connected") === "1") setNotice("Instagram conectado com sucesso.");
+    if (query.get("error")) setError("Não foi possível concluir a conexão. Confira as configurações da Meta e tente novamente (" + query.get("error") + ").");
+  }, []);
   async function disconnect(accountId:string) {
     if (!confirm("Desconectar esta conta do Instagram? A publicação automática ficará indisponível.")) return;
     setBusy(accountId); setError("");
