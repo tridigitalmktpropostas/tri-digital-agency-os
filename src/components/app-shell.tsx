@@ -4,7 +4,7 @@ import {usePathname,useRouter} from "next/navigation";
 import {useEffect,useState} from "react";
 import {useWorkspace} from "./workspace-provider";
 import {supabaseBrowser} from "@/lib/supabase/client";
-import {LayoutDashboard,CheckSquare,FolderKanban,Users,FileText,Handshake,CalendarDays,Library,Wallet,ChartNoAxesCombined,Settings,ChevronDown,ChevronRight,LogOut,PanelLeftClose,PanelLeftOpen,BrainCircuit,Send,Clapperboard} from "lucide-react";
+import {LayoutDashboard,CheckSquare,FolderKanban,Users,FileText,Handshake,CalendarDays,Library,Wallet,ChartNoAxesCombined,Settings,ChevronDown,ChevronRight,LogOut,PanelLeftClose,PanelLeftOpen,BrainCircuit,Send,Clapperboard,ShieldCheck} from "lucide-react";
 type NavItem={label:string;href:string;icon:React.ComponentType<any>;soon?:boolean;expand?:boolean};
 type NavGroup={title:string;items:NavItem[]};
 const groups:NavGroup[]=[
@@ -12,7 +12,7 @@ const groups:NavGroup[]=[
   {label:"Dashboard",href:"/",icon:LayoutDashboard},
   {label:"Tarefas",href:"/production",icon:CheckSquare},
   {label:"Projetos",href:"/projects",icon:FolderKanban},
-  {label:"Clientes",href:"/clients",icon:Users},
+  {label:"Clientes",href:"/clients",icon:Users},\n  {label:"Painel do cliente",href:"/portal",icon:ShieldCheck},
   {label:"Propostas",href:"/proposals",icon:FileText},
   {label:"CRM",href:"/crm",icon:Handshake},
   {label:"Conteúdo",href:"/calendar",icon:CalendarDays},
@@ -32,8 +32,8 @@ const publicPaths=["/login","/signup","/join"];
 export default function AppShell({children}:{children:React.ReactNode}){
  const path=usePathname(),router=useRouter();const {user,organization,loading}=useWorkspace();
  const [collapsed,setCollapsed]=useState(false),[reportsOpen,setReportsOpen]=useState(false);
- useEffect(()=>{if(loading)return;if(publicPaths.includes(path)||path.startsWith("/briefing/")){if(user&&path!=="/join"&&!path.startsWith("/briefing/"))router.replace(organization?"/":"/onboarding");return;}if(path==="/onboarding"){if(!user)router.replace("/login");else if(organization)router.replace("/");return;}if(!user){router.replace("/login");return;}if(!organization){router.replace("/onboarding");}},[path,user,organization,loading,router]);
- if(publicPaths.includes(path)||path.startsWith("/briefing/")||path==="/onboarding")return <>{children}</>;
+ useEffect(()=>{if(loading)return;if(publicPaths.includes(path)||path.startsWith("/briefing/")||path.startsWith("/client-access/")||path==="/client-portal"){if(user&&path!=="/join"&&!path.startsWith("/briefing/"))router.replace(organization?"/":"/onboarding");return;}if(path==="/onboarding"){if(!user)router.replace("/login");else if(organization)router.replace("/");return;}if(!user){router.replace("/login");return;}if(!organization){router.replace("/onboarding");}},[path,user,organization,loading,router]);
+ if(publicPaths.includes(path)||path.startsWith("/briefing/")||path.startsWith("/client-access/")||path==="/client-portal"||path==="/onboarding")return <>{children}</>;
  if(loading||!user||!organization)return <div className="auth-wrap"><div className="muted">Carregando seu workspace...</div></div>;
  const signout=async()=>{await supabaseBrowser().auth.signOut();router.replace("/login");};
  const active=(href:string)=>href==="/" ? path==="/" : path===href||path.startsWith(href+"/");
