@@ -8,7 +8,7 @@ import {formatBriefingsForAI} from "@/lib/briefings/context";
 import {BrainCircuit} from "lucide-react";
 export default function ClientStrategy(){
  const {id}=useParams<{id:string}>();const {organization,user}=useWorkspace();
- const [client,setClient]=useState<any>(null),[row,setRow]=useState<any>(null),[briefings,setBriefings]=useState<any[]>([]),[notes,setNotes]=useState<any[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
+ const [client,setClient]=useState<any>(null),[row,setRow]=useState<any>(null),[briefings,setBriefings]=useState<any[]>([]),[notes,setNotes]=useState<any[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(""),[aiBusy,setAiBusy]=useState(false),[aiError,setAiError]=useState("");
  const [form,setForm]=useState({positioning:"",objectives:"",audience:"",tone_of_voice:"",brand_guidelines:"",competitors:"",pillars:""});
  useEffect(()=>{if(!organization||!id)return;(async()=>{const sb=supabaseBrowser();const [c,s,b,n]=await Promise.all([
   sb.from("clients").select("name").eq("id",id).eq("organization_id",organization.id).single(),
