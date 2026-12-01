@@ -48,7 +48,6 @@ export async function GET(request: NextRequest) {
     tokenUrl.searchParams.set("client_id", appId);
     tokenUrl.searchParams.set("client_secret", appSecret);
     tokenUrl.searchParams.set("code", code);
-    tokenUrl.searchParams.set("redirect_uri", redirectUri);
 
     const tokenResponse = await fetch(tokenUrl, { cache: "no-store" });
     const tokenData = await tokenResponse.json();
@@ -130,6 +129,7 @@ export async function GET(request: NextRequest) {
             username: account.username || null,
             api_version: API_VERSION,
             login_type: "instagram_unified_login",
+            config_id: process.env.META_LOGIN_CONFIG_ID || null,
             token_type: "business_integration_system_user",
             client_business_id: businessData.client_business_id || null
           },
