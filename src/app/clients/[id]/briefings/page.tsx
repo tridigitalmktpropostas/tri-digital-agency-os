@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useWorkspace } from "@/components/workspace-provider";
-import { Plus, Trash2, Copy, Send, ArrowUp, ArrowDown, Eye, CheckCircle2, Clock3, FileEdit, ExternalLink } from "lucide-react";
+import { Plus, Trash2, Copy, Send, ArrowUp, ArrowDown, Eye, CheckCircle2, FileEdit, ExternalLink } from "lucide-react";
 
 type QuestionType = "text" | "textarea" | "select" | "multiselect" | "yesno" | "url" | "date";
 type Question = { id:string; label:string; type:QuestionType; required:boolean; options?:string[]; help?:string };
