@@ -6,24 +6,45 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { useWorkspace } from "@/components/workspace-provider";
 import { Plus, Trash2, Copy, Send, ArrowUp, ArrowDown, Eye, CheckCircle2, FileEdit, ExternalLink, FileUp, BookOpen, Pencil, X, Save } from "lucide-react";
 
-type QuestionType = "text" | "textarea" | "select" | "multiselect" | "yesno" | "url" | "date";
+type QuestionType = "text" | "email" | "textarea" | "select" | "multiselect" | "yesno" | "url" | "date";
 type Question = { id:string; label:string; type:QuestionType; required:boolean; options?:string[]; help?:string };
 type Briefing = { id:string; title:string; status:string; public_token:string; questions:Question[]; answers:Record<string,any>; sent_at:string|null; completed_at:string|null; created_at:string };
 type KnowledgeNote = { id:string; title:string; content:string; source_type:"manual"|"import"; source_filename:string|null; created_at:string };
 
 const starter:Question[] = [
- {id:"brand_story",label:"Conte um pouco sobre a história da marca e como ela surgiu.",type:"textarea",required:true,help:"Origem, trajetória e momentos importantes."},
- {id:"products_services",label:"Quais são os principais produtos ou serviços oferecidos?",type:"textarea",required:true},
- {id:"differentials",label:"O que diferencia a marca dos concorrentes?",type:"textarea",required:true},
- {id:"audience",label:"Quem é o público que vocês desejam alcançar?",type:"textarea",required:true,help:"Faixa etária, localização, interesses, dores e desejos."},
- {id:"goals",label:"Quais são os principais objetivos com as redes sociais?",type:"multiselect",required:true,options:["Aumentar vendas","Atrair novos clientes","Fortalecer a marca","Aumentar reconhecimento","Gerar autoridade","Criar comunidade","Divulgar produtos/serviços","Aumentar visitas à loja/site"]},
- {id:"tone",label:"Como a marca deve se comunicar?",type:"multiselect",required:true,options:["Descontraída","Sofisticada","Acolhedora","Didática","Técnica","Divertida","Inspiradora","Institucional"]},
- {id:"avoid",label:"Existe algum assunto, abordagem ou palavra que devemos evitar?",type:"textarea",required:false},
- {id:"competitors",label:"Quais marcas ou perfis vocês consideram concorrentes ou referências?",type:"textarea",required:false},
- {id:"references",label:"Compartilhe perfis, marcas ou conteúdos que vocês gostam como referência.",type:"textarea",required:false},
- {id:"priority",label:"Qual produto, serviço ou campanha precisa de mais destaque neste momento?",type:"textarea",required:false},
- {id:"dates",label:"Há datas, eventos ou novidades importantes nos próximos meses?",type:"textarea",required:false},
- {id:"extra",label:"Tem mais alguma informação que considera importante para nossa estratégia?",type:"textarea",required:false}
+ {id:"email",label:"Qual é o melhor e-mail para contato?",type:"email",required:true},
+ {id:"brand_name",label:"Nome da sua empresa / seu nome profissional",type:"text",required:true},
+ {id:"brand_birthday",label:"Data de aniversário da empresa/marca e tempo de atuação no mercado",type:"text",required:true,help:"Informe a data de fundação ou aniversário e há quanto tempo atua."},
+ {id:"daily_voice",label:"Como você costuma falar com seus clientes no dia a dia? Escreva de 3 a 5 frases que realmente usa no WhatsApp ou pessoalmente.",type:"textarea",required:true},
+ {id:"successful_content",label:"Você já teve algum conteúdo que funcionou muito bem? Descreva o que era.",type:"textarea",required:true},
+ {id:"brand_story",label:"História da sua marca: por que você decidiu fundar sua empresa? Que problema você ajuda a resolver? Qual foi um momento importante até agora?",type:"textarea",required:true},
+ {id:"business_offers",label:"O que sua empresa vende hoje? Selecione tudo que se aplica.",type:"multiselect",required:true,options:["Produtos","Serviços","Assinaturas/planos","Info/Curso/Mentoria","Outro"]},
+ {id:"visual_identity",label:"A empresa possui identidade visual definida (logo, paleta, tipografia)?",type:"select",required:false,options:["Sim","Não","Parcialmente"]},
+ {id:"first_marketing_goal",label:"O que você gostaria que o marketing fizesse pela sua empresa primeiro?",type:"multiselect",required:true,options:["Trazer mais pessoas interessadas no meu trabalho","Aumentar a confiança/autoridade da minha marca","Fazer minha empresa ser mais conhecida","Melhorar o relacionamento com meus clientes atuais","Outro"]},
+ {id:"specific_goals",label:"Existem metas específicas?",type:"textarea",required:true,help:"Ex.: mais orçamentos, X novos clientes por mês, percentual de crescimento ou reconhecimento no mercado."},
+ {id:"main_challenge",label:"Qual é o principal desafio da empresa/marca hoje?",type:"textarea",required:true},
+ {id:"one_year_vision",label:"Onde você quer que sua marca esteja em 1 ano?",type:"textarea",required:true},
+ {id:"ideal_customer",label:"Pensando no público-alvo, descreva o perfil de cliente que você gostaria de atender.",type:"textarea",required:true,help:"Cite idade aproximada, profissão ou situação de vida, principal problema ou necessidade e onde costuma buscar informação (Instagram, Google, indicações etc.)."},
+ {id:"ideal_customer_values",label:"O que esse cliente ideal mais valoriza ao comprar de você?",type:"multiselect",required:true,options:["Preço","Qualidade","Rapidez","Confiança","Status","Atendimento","Outro"]},
+ {id:"customer_pains",label:"Cite dores ou problemas que seus clientes têm e que o seu negócio resolve. Descreva o máximo que puder.",type:"textarea",required:true},
+ {id:"purchase_objections",label:"O que faz seu cliente desistir de comprar (principais objeções)?",type:"textarea",required:true},
+ {id:"competitors",label:"Liste pelo menos 2 empresas ou profissionais que fazem algo parecido com você e 1 que seja diferente, mas disputa a atenção do mesmo público.",type:"textarea",required:true},
+ {id:"competitor_admiration",label:"Cite algo que você admira nos seus concorrentes. Explique com suas palavras.",type:"textarea",required:true},
+ {id:"competitor_mistakes",label:"Cite algo em que você acha que seus concorrentes erram.",type:"textarea",required:true},
+ {id:"brand_references",label:"Existe alguma referência de marca (do seu nicho ou não) que você gosta e gostaria de se inspirar na comunicação?",type:"textarea",required:true,help:"Pode citar tom de voz, estilo de conteúdo, vídeos, estética etc."},
+ {id:"communication_style",label:"Como você gostaria que a marca se comunicasse nas redes sociais?",type:"multiselect",required:true,options:["Divertida e leve","Profissional e elegante","Inspiradora e emocional","Técnica e informativa","Próxima e amigável"]},
+ {id:"brand_slogan",label:"Existe algum bordão, slogan ou frase que você costuma usar e o público já reconhece?",type:"textarea",required:true},
+ {id:"communication_restrictions",label:"Há algo que não pode ser feito na comunicação da sua marca?",type:"textarea",required:true,help:"Ex.: usar determinada cor, parecer que está vendendo diretamente, abordar temas proibidos ou seguir alguma regulamentação específica."},
+ {id:"content_preferences",label:"Quais tipos de conteúdo você gostaria de ver nas suas redes?",type:"select",required:true,options:["Dicas e informações","Bastidores","Depoimentos/clientes","Promoções","Notícias/atualizações","Humor","Conteúdo educativo","Conteúdo aspiracional/lifestyle","Outro"]},
+ {id:"available_assets",label:"Sua marca possui fotos e vídeos próprios que podemos usar?",type:"select",required:true,options:["Sim, bastante material","Sim, mas pouco","Não, preciso produzir"]},
+ {id:"important_dates",label:"Quais dias/ocasiões são importantes para sua marca (datas comemorativas, campanhas, lançamentos etc.)?",type:"textarea",required:true},
+ {id:"sales_channels",label:"Como as pessoas compram/contratam o produto ou serviço da sua marca hoje?",type:"select",required:true,options:["WhatsApp","Direct do Instagram","Site/loja virtual","Liga/telefone","Indicação","Marketplace (Shopee/ML etc.)","Loja física","Outro"]},
+ {id:"priority_offers",label:"Quais produtos ou serviços você quer destacar mais nas redes?",type:"textarea",required:true,help:"É extremamente importante detalhar para sabermos em que focar."},
+ {id:"seasonal_offers",label:"Existem produtos sazonais (que vendem mais em certas épocas)?",type:"textarea",required:true},
+ {id:"customer_service_team",label:"Você trabalha com equipe de atendimento? Quem responde os clientes nas redes?",type:"textarea",required:true},
+ {id:"average_ticket",label:"Qual é o ticket médio por venda/contrato?",type:"select",required:true,options:["Até R$300","R$301–R$800","R$801–R$2.000","R$2.001–R$5.000","+R$5.000"]},
+ {id:"top_products",label:"Liste seus 3 principais produtos/serviços, com preço médio e como você entrega.",type:"textarea",required:true,help:"Ex.: nome do produto/serviço | preço médio | online, presencial ou ambos."},
+ {id:"additional_information",label:"Compartilhe qualquer outra informação que você ache importante e que não apareceu antes.",type:"textarea",required:false,help:"Projetos futuros, algo que sempre quis fazer no marketing, cuidados específicos com a comunicação ou observações sobre público e atendimento."}
 ];
 
 export default function ClientBriefingsPage(){
@@ -33,7 +54,7 @@ export default function ClientBriefingsPage(){
  const [rows,setRows]=useState<Briefing[]>([]);
  const [notes,setNotes]=useState<KnowledgeNote[]>([]);
  const [selected,setSelected]=useState<Briefing|null>(null);
- const [title,setTitle]=useState("Briefing estratégico");
+ const [title,setTitle]=useState("Briefing: baseado nele criaremos o seu projeto!");
  const [questions,setQuestions]=useState<Question[]>(starter);
  const [answersOpen,setAnswersOpen]=useState(false);
  const [busy,setBusy]=useState(false);
@@ -70,7 +91,7 @@ export default function ClientBriefingsPage(){
   setSelected(row);setTitle(row.title);setQuestions(Array.isArray(row.questions)?row.questions:[]);setAnswersOpen(false);setNotice("");setError("");
  }
  function fresh(){
-  setSelected(null);setTitle("Briefing estratégico");setQuestions(starter.map(q=>({...q,options:q.options?[...q.options]:undefined})));setAnswersOpen(false);setNotice("");setError("");
+  setSelected(null);setTitle("Briefing: baseado nele criaremos o seu projeto!");setQuestions(starter.map(q=>({...q,options:q.options?[...q.options]:undefined})));setAnswersOpen(false);setNotice("");setError("");
  }
  function addQuestion(){
   if(!newLabel.trim())return;
