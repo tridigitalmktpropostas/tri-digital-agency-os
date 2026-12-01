@@ -15,12 +15,6 @@ function back(request: NextRequest, clientId: string, status: string) {
   return response;
 }
 
-function getRedirectUri(request: NextRequest) {
-  return process.env.META_REDIRECT_URI
-    || process.env.INSTAGRAM_REDIRECT_URI
-    || new URL("/api/instagram/callback", request.nextUrl.origin).toString();
-}
-
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const state = request.nextUrl.searchParams.get("state");
@@ -40,7 +34,6 @@ export async function GET(request: NextRequest) {
 
     const appId = process.env.META_APP_ID || process.env.INSTAGRAM_APP_ID;
     const appSecret = process.env.META_APP_SECRET || process.env.INSTAGRAM_APP_SECRET;
-    const redirectUri = getRedirectUri(request);
     if (!appId || !appSecret) throw new Error("Credenciais da Meta não configuradas. Confira META_APP_ID e META_APP_SECRET na Vercel.");
 
     // Unified Login exchanges the authorization code against graph.facebook.com.
