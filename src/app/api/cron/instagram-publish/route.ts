@@ -53,7 +53,9 @@ async function graphGet(path: string, token: string) {
 }
 
 async function waitForContainer(containerId: string, token: string) {
-  for (let attempt = 0; attempt < 12; attempt += 1) {
+  // A Meta pode demorar alguns segundos para preparar imagens e vídeos.
+  // Só publicar quando o container confirmar FINISHED.
+  for (let attempt = 0; attempt < 18; attempt += 1) {
     const status = await graphGet("/" + containerId + "?fields=status_code,status", token);
     if (status.status_code === "FINISHED") return;
     if (status.status_code === "ERROR" || status.status_code === "EXPIRED") {
@@ -61,7 +63,7 @@ async function waitForContainer(containerId: string, token: string) {
     }
     await new Promise((resolve) => setTimeout(resolve, 2000));
   }
-  throw new Error("O Instagram ainda está processando o vídeo. Tente novamente mais tarde.");
+  throw new Error("O Instagram ainda está processando a mídia após 36 segundos. A publicação será tentada novamente automaticamente.");
 }
 
 async function publishContent(content: DueContent, accountId: string, token: string) {
@@ -109,7 +111,7 @@ async function publishContent(content: DueContent, accountId: string, token: str
 
   const container = await graphPost("/" + accountId + "/media", params);
   if (!container.id) throw new Error("O Instagram não retornou o identificador da mídia.");
-  if (isVideo) await waitForContainer(String(container.id), token);
+  await waitForContainer(String(container.id), token);
 
   const published = await graphPost(
     "/" + accountId + "/media_publish",
@@ -183,13 +185,28 @@ export async function GET(request: NextRequest) {
 
       const { data: job, error: jobError } = await admin
         .from("publication_jobs")
-        .select("id,status,attempts")
+        .select("id,status,attempts,finished_at")
         .eq("idempotency_key", idempotencyKey)
         .single();
       if (jobError || !job) throw jobError || new Error("Não foi possível localizar o trabalho de publicação.");
-      if (job.status === "published" || job.status === "processing" || job.status === "failed" || job.status === "cancelled") {
+      let jobStatus = job.status;
+      if (jobStatus === "failed") {
+        const finishedAt = job.finished_at ? new Date(job.finished_at).getTime() : 0;
+        const retryReady = job.attempts < 3 && finishedAt > 0 && Date.now() - finishedAt >= 60_000;
+        if (retryReady) {
+          const { error: retryError } = await admin.from("publication_jobs").update({
+            status: "queued",
+            started_at: null,
+            finished_at: null,
+            error_message: null,
+          }).eq("id", job.id).eq("status", "failed");
+          if (retryError) throw retryError;
+          jobStatus = "queued";
+        }
+      }
+      if (jobStatus === "published" || jobStatus === "processing" || jobStatus === "failed" || jobStatus === "cancelled") {
         skippedCount += 1;
-        results.push({ contentId: content.id, status: job.status });
+        results.push({ contentId: content.id, status: jobStatus });
         continue;
       }
 
