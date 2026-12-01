@@ -14,8 +14,8 @@ function getRedirectUri(request: NextRequest) {
 
 export async function GET(request: NextRequest) {
   try {
-    const appId = process.env.META_APP_ID || process.env.INSTAGRAM_APP_ID;
-    const configId = process.env.META_LOGIN_CONFIG_ID;
+    const appId = process.env.META_APP_ID || "1822956025422470";
+    const configId = process.env.META_LOGIN_CONFIG_ID || "1462080312793481";
     const redirectUri = getRedirectUri(request);
 
     if (!appId || !configId) {
