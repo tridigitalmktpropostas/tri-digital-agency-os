@@ -28,6 +28,7 @@ export default function AIPlanningPage(){
  const storyCount=countDays(storyWeekdays)*storiesPerDay;
  const total=counts.reel+counts.post+counts.carousel+storyCount;
  async function generate(){
+  if((counts.reel+counts.post+counts.carousel)>0&&publishDays.length===0){setError("Selecione pelo menos um dia da semana para as publicações do feed.");return;}
   setLoading(true);setError("");setSuccess("");setPlan([]);
   try{
    const requested={counts:{...counts,story:storyCount},period:{start,end,days},daysOfWeek:publishDays,stories:{daysOfWeek:storyWeekdays,perDay:storiesPerDay,time:storyTime},feedTime,strategic_instructions:strategicInstructions};
