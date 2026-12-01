@@ -7,9 +7,12 @@ export const runtime = "nodejs";
 const STATE_COOKIE = "tri_ig_oauth_state";
 
 function getRedirectUri(request: NextRequest) {
-  return process.env.META_REDIRECT_URI
-    || process.env.INSTAGRAM_REDIRECT_URI
-    || new URL("/api/instagram/callback", request.nextUrl.origin).toString();
+  if (process.env.META_REDIRECT_URI) return process.env.META_REDIRECT_URI;
+  if (process.env.NODE_ENV !== "production") {
+    return process.env.INSTAGRAM_REDIRECT_URI
+      || new URL("/api/instagram/callback", request.nextUrl.origin).toString();
+  }
+  return null;
 }
 
 export async function GET(request: NextRequest) {
@@ -21,6 +24,11 @@ export async function GET(request: NextRequest) {
     if (!appId || !configId) {
       return NextResponse.json({
         error: "Instagram ainda não está configurado. Adicione META_APP_ID e META_LOGIN_CONFIG_ID na Vercel."
+      }, { status: 503 });
+    }
+    if (!redirectUri || !redirectUri.startsWith("https://")) {
+      return NextResponse.json({
+        error: "Defina META_REDIRECT_URI na Vercel com o domínio fixo de produção e a rota /api/instagram/callback."
       }, { status: 503 });
     }
 
