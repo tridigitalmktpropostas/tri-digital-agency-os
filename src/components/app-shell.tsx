@@ -13,7 +13,7 @@ const groups:NavGroup[]=[
   {label:"Tarefas",href:"/production",icon:CheckSquare},
   {label:"Projetos",href:"/projects",icon:FolderKanban},
   {label:"Clientes",href:"/clients",icon:Users},
-   {label:"Painel do cliente",href:"/portal",icon:ShieldCheck},
+   {label:"Acessos dos clientes",href:"/portal",icon:ShieldCheck},
   {label:"Propostas",href:"/proposals",icon:FileText},
   {label:"CRM",href:"/crm",icon:Handshake},
   {label:"Conteúdo",href:"/calendar",icon:CalendarDays},
