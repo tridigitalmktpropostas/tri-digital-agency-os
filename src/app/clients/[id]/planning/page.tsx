@@ -52,7 +52,7 @@ export default function AIPlanningPage(){
  async function saveToCalendar(){
   if(!organization||!user||!plan.length)return;setSaving(true);setError("");setSuccess("");
   const sb=supabaseBrowser();
-  const rows=plan.map((p,i)=>({organization_id:organization.id,client_id:id,title:p.title,objective:p.objective,format:p.format,social_network:"instagram",workflow:"flow",status:"in_review",caption:p.caption,hashtags:[],scheduled_at:p.scheduled_at,metadata:{ai_generated:true,script:p.script,hook:p.hook,cta:p.cta,pillar:p.pillar,visual_direction:p.visual_direction,ai_strategic_note:strategicNote,ai_strategic_instructions:strategicInstructions,objective:p.objective,hook:p.hook,cta:p.cta,pillar:p.pillar},created_by:user.id,sort_order:i}));
+  const rows=plan.map((p,i)=>({organization_id:organization.id,client_id:id,title:p.title,objective:p.objective,format:p.format,social_network:"instagram",workflow:"flow",status:"in_review",caption:p.caption,hashtags:[],scheduled_at:p.scheduled_at,metadata:{ai_generated:true,script:p.script,hook:p.hook,cta:p.cta,pillar:p.pillar,visual_direction:p.visual_direction,ai_strategic_note:strategicNote,ai_strategic_instructions:strategicInstructions,objective:p.objective},created_by:user.id,sort_order:i}));
   const {data,error:insertError}=await sb.from("content_items").insert(rows).select("id");
   if(insertError){setError(insertError.message);setSaving(false);return;}
   const steps=(data||[]).flatMap((row:any,i:number)=>{const p=plan[i];return [["theme",p.title],["script",p.script],["media",p.visual_direction],["caption",p.caption]].map(([key,body],j)=>({organization_id:organization.id,content_id:row.id,step_key:key,title:["Tema","Roteiro","Mídia","Legenda"][j],body,status:"pending",sort_order:j}));});
