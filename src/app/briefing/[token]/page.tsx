@@ -1,0 +1,21 @@
+"use client";
+import {useEffect,useState} from "react";
+import {useParams} from "next/navigation";
+import {CheckCircle2,FileText,Send} from "lucide-react";
+type Q={id:string;label:string;type:string;required?:boolean;options?:string[];help?:string};
+export default function PublicBriefing(){
+ const {token}=useParams<{token:string}>();
+ const [data,setData]=useState<any>(null),[answers,setAnswers]=useState<Record<string,any>>({}),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(""),[done,setDone]=useState(false);
+ useEffect(()=>{(async()=>{try{const r=await fetch("/api/briefings/"+encodeURIComponent(token),{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error);setData(d);if(d.briefing.status==="completed")setDone(true);}catch(e){setError(e instanceof Error?e.message:"Não foi possível abrir o briefing.");}finally{setLoading(false);}})();},[token]);
+ function setAnswer(id:string,value:any){setAnswers(old=>({...old,[id]:value}));}
+ async function submit(e:React.FormEvent){e.preventDefault();setBusy(true);setError("");try{const r=await fetch("/api/briefings/"+encodeURIComponent(token),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers})});const d=await r.json();if(!r.ok)throw new Error(d.error);setDone(true);}catch(e){setError(e instanceof Error?e.message:"Não foi possível enviar as respostas.");}finally{setBusy(false);}}
+ function field(q:Q){const value=answers[q.id]??(q.type==="multiselect"?[]:"");if(q.type==="textarea")return <textarea required={q.required} rows={4} value={value} onChange={e=>setAnswer(q.id,e.target.value)}/>;if(q.type==="select")return <select required={q.required} value={value} onChange={e=>setAnswer(q.id,e.target.value)}><option value="">Selecione uma opção</option>{(q.options||[]).map(x=><option key={x}>{x}</option>)}</select>;if(q.type==="multiselect")return <div className="public-multi">{(q.options||[]).map(x=><label key={x}><input type="checkbox" checked={value.includes(x)} onChange={e=>setAnswer(q.id,e.target.checked?[...value,x]:value.filter((v:string)=>v!==x))}/>{x}</label>)}</div>;if(q.type==="yesno")return <select required={q.required} value={value} onChange={e=>setAnswer(q.id,e.target.value)}><option value="">Selecione</option><option value="Sim">Sim</option><option value="Não">Não</option></select>;return <input required={q.required} type={q.type==="url"?"url":q.type==="date"?"date":"text"} value={value} onChange={e=>setAnswer(q.id,e.target.value)} placeholder={q.type==="url"?"https://":""}/>;}
+ if(loading)return <main className="public-briefing-wrap"><section className="public-briefing-card">Carregando briefing...</section></main>;
+ if(error&&!data)return <main className="public-briefing-wrap"><section className="public-briefing-card"><h1>Briefing indisponível</h1><p>{error}</p></section></main>;
+ return <main className="public-briefing-wrap"><section className="public-briefing-card">
+  <div className="public-briefing-brand"><span className="public-briefing-logo">tri<span>digital</span></span>{data?.client?.name&&<small>Para {data.client.name}</small>}</div>
+  {done?<div className="public-briefing-success"><CheckCircle2 size={42}/><h1>Respostas enviadas!</h1><p>Obrigado por compartilhar essas informações. Nossa equipe vai utilizá-las para construir uma estratégia mais alinhada à sua marca.</p></div>:<><div className="public-briefing-intro"><span><FileText size={16}/> BRIEFING</span><h1>{data?.briefing?.title}</h1><p>Queremos conhecer melhor sua marca para criar uma estratégia que tenha a ver com seus objetivos, seu público e sua identidade. Responda com calma e, sempre que possível, dê detalhes.</p></div>
+  <form onSubmit={submit} className="public-briefing-form">{(data?.briefing?.questions||[]).map((q:Q,i:number)=><div className="public-question" key={q.id}><label><b>{i+1}. {q.label}{q.required&&<i> *</i>}</b>{q.help&&<small>{q.help}</small>}{field(q)}</label></div>)}{error&&<p className="error">{error}</p>}<button className="button" disabled={busy}><Send size={16}/>{busy?"Enviando...":"Enviar respostas"}</button></form></>}
+  <footer>Tri Digital · Estratégia com intenção.</footer>
+ </section></main>;
+}
