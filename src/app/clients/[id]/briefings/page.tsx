@@ -90,7 +90,7 @@ export default function ClientBriefingsPage(){
   if(questions.some(q=>!q.label.trim())){setError("Preencha o texto de todas as perguntas.");return;}
   setBusy(true);setError("");setNotice("");
   const sb=supabaseBrowser();
-  const effectiveStatus:selected&&selected.status!=="draft"?selected.status:status;
+  const effectiveStatus=selected&&selected.status!=="draft"?selected.status:status;
   const payload:any={organization_id:organization.id,client_id:id,title:title.trim(),questions,status:effectiveStatus};
   if(effectiveStatus==="sent"&&!selected?.sent_at)payload.sent_at=new Date().toISOString();
   const result=selected
