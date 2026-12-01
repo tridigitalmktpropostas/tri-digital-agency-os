@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
     const { data: client } = await supabase.from("clients").select("id").eq("id", clientId).eq("organization_id", membership.organization_id).maybeSingle();
     if (!client) throw new Error("Cliente não encontrado neste workspace.");
     const expiresAt = new Date(Date.now() + Number(longToken.expires_in || 5184000) * 1000).toISOString();
-    const { error } = await supabase.from("social_accounts").upsert({
+    const { data, error } = await supabase.from("social_accounts").upsert({
       organization_id: membership.organization_id,
       client_id: clientId,
       platform: "instagram",
