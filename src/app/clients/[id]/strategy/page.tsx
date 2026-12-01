@@ -5,7 +5,7 @@ import {useEffect,useState} from "react";
 import {supabaseBrowser} from "@/lib/supabase/client";
 import {useWorkspace} from "@/components/workspace-provider";
 import {formatBriefingsForAI} from "@/lib/briefings/context";
-import {BrainCircuit,CheckCircle2,FileText} from "lucide-react";
+import {BrainCircuit} from "lucide-react";
 export default function ClientStrategy(){
  const {id}=useParams<{id:string}>();const {organization,user}=useWorkspace();
  const [client,setClient]=useState<any>(null),[row,setRow]=useState<any>(null),[briefings,setBriefings]=useState<any[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState("");
