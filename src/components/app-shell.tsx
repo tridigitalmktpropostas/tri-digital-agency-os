@@ -16,7 +16,7 @@ const groups:NavGroup[]=[
   {label:"Propostas",href:"/proposals",icon:FileText},
   {label:"CRM",href:"/crm",icon:Handshake},
   {label:"Conteúdo",href:"/calendar",icon:CalendarDays},
-  {label:"Catálogo",href:"/catalog",icon:Library},
+  {label:"Serviços",href:"/services",icon:Library},
   {label:"Financeiro",href:"/finance",icon:Wallet},
   {label:"Relatórios",href:"/reports",icon:ChartNoAxesCombined,expand:true},
   {label:"Configurações",href:"/settings",icon:Settings}
