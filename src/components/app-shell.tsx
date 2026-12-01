@@ -5,7 +5,9 @@ import {useEffect,useState} from "react";
 import {useWorkspace} from "./workspace-provider";
 import {supabaseBrowser} from "@/lib/supabase/client";
 import {LayoutDashboard,CheckSquare,FolderKanban,Users,FileText,Handshake,CalendarDays,Library,Wallet,ChartNoAxesCombined,Settings,ChevronDown,ChevronRight,LogOut,PanelLeftClose,PanelLeftOpen,BrainCircuit,Send,Clapperboard} from "lucide-react";
-type NavItem={label:string;href:string;icon:React.ComponentType<any>;soon?:boolean;expand?:boolean};\ntype NavGroup={title:string;items:NavItem[]};\nconst groups:NavGroup[]=[
+type NavItem={label:string;href:string;icon:React.ComponentType<any>;soon?:boolean;expand?:boolean};
+type NavGroup={title:string;items:NavItem[]};
+const groups:NavGroup[]=[
  {title:"Menu",items:[
   {label:"Dashboard",href:"/",icon:LayoutDashboard},
   {label:"Tarefas",href:"/production",icon:CheckSquare},
@@ -18,6 +20,12 @@ type NavItem={label:string;href:string;icon:React.ComponentType<any>;soon?:boole
   {label:"Financeiro",href:"/finance",icon:Wallet},
   {label:"Relatórios",href:"/reports",icon:ChartNoAxesCombined,expand:true},
   {label:"Configurações",href:"/settings",icon:Settings}
+ ]},
+ {title:"Gestão",items:[
+  {label:"Estratégia",href:"/strategy",icon:BrainCircuit},
+  {label:"Publicações",href:"/publishing",icon:Send},
+  {label:"Tri Intelligence",href:"/intelligence",icon:Clapperboard},
+  {label:"Equipe",href:"/team",icon:Users}
  ]},
 ];
 const publicPaths=["/login","/signup"];
