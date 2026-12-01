@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { encryptInstagramToken, verifyOAuthState } from "@/lib/instagram/security";
 
 export const runtime = "nodejs";
@@ -58,15 +59,17 @@ export async function GET(request: NextRequest) {
       platform: "instagram",
       account_name: profile.username ? "@" + profile.username : "Instagram",
       platform_account_id: String(profile.user_id),
-      token_ciphertext: encryptInstagramToken(longToken.access_token),
       token_reference: null,
       token_expires_at: expiresAt,
       scopes: ["instagram_business_basic", "instagram_business_content_publish"],
       status: "connected",
       metadata: { username: profile.username || null, api_version: API_VERSION, login_type: "instagram_business_login" },
       connected_by: user.id,
-    }, { onConflict: "client_id,platform,platform_account_id" });
-    if (error) throw error;
+    }, { onConflict: "client_id,platform,platform_account_id" }).select("id").single();
+    if (error || !data) throw error || new Error("Não foi possível salvar a conta conectada.");
+    const admin = supabaseAdmin();
+    const { error: tokenError } = await admin.from("instagram_tokens").upsert({ social_account_id: data.id, encrypted_access_token: encryptInstagramToken(longToken.access_token), updated_at: new Date().toISOString() }, { onConflict: "social_account_id" });
+    if (tokenError) throw tokenError;
     return back(request, clientId, "connected");
   } catch (error: any) {
     console.error("Instagram OAuth callback:", error);
