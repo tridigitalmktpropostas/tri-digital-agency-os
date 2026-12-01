@@ -17,7 +17,7 @@ export default function AIPlanningPage(){
  const [publishDays,setPublishDays]=useState<number[]>([1,2,3,4,5]),[storyWeekdays,setStoryWeekdays]=useState<number[]>([1,2,3,4,5]),[storiesPerDay,setStoriesPerDay]=useState(3);
  const [feedTime,setFeedTime]=useState("18:00"),[storyTime,setStoryTime]=useState("09:00");
  const [plan,setPlan]=useState<Idea[]>([]),[strategicNote,setStrategicNote]=useState(""),[notesAI,setNotesAI]=useState<string[]>([]),[strategicInstructions,setStrategicInstructions]=useState("");
- const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
+ const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[stage,setStage]=useState<"feed"|"stories">("feed"),[storiesGenerated,setStoriesGenerated]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
  useEffect(()=>{if(!organization||!id)return;(async()=>{const sb=supabaseBrowser();const [c,b,n]=await Promise.all([
   sb.from("clients").select("id,name,company_name,instagram_handle,website,notes").eq("id",id).eq("organization_id",organization.id).single(),
   sb.from("client_briefings").select("title,questions,answers,completed_at,status").eq("client_id",id).eq("organization_id",organization.id).eq("status","completed").order("completed_at",{ascending:false}),
@@ -27,11 +27,12 @@ export default function AIPlanningPage(){
  const countDays=(selected:number[])=>{let n=0;for(let d=new Date(start+"T12:00:00");d<=new Date(end+"T12:00:00");d.setDate(d.getDate()+1))if(selected.includes(d.getDay()))n++;return n;};
  const storyCount=countDays(storyWeekdays)*storiesPerDay;
  const total=counts.reel+counts.post+counts.carousel+storyCount;
- async function generate(){
-  if((counts.reel+counts.post+counts.carousel)>0&&publishDays.length===0){setError("Selecione pelo menos um dia da semana para as publicações do feed.");return;}
-  setLoading(true);setError("");setSuccess("");setPlan([]);
+ async function generate(nextStage:"feed"|"stories"=stage){
+  if(nextStage==="feed"&&(counts.reel+counts.post+counts.carousel)>0&&publishDays.length===0){setError("Selecione pelo menos um dia da semana para as publicações do feed.");return;}
+  if(nextStage==="stories"&&storyCount>0&&storyWeekdays.length===0){setError("Selecione pelo menos um dia da semana para os Stories.");return;}
+  setStage(nextStage);setLoading(true);setError("");setSuccess("");if(nextStage==="feed"){setPlan([]);setStoriesGenerated(false);}
   try{
-   const requested={counts:{...counts,story:storyCount},period:{start,end,days},daysOfWeek:publishDays,stories:{daysOfWeek:storyWeekdays,perDay:storiesPerDay,time:storyTime},feedTime,strategic_instructions:strategicInstructions};
+   const requested={counts:nextStage==="feed"?{...counts,story:0}:{reel:0,post:0,carousel:0,story:storyCount},period:{start,end,days},daysOfWeek:publishDays,stories:{daysOfWeek:storyWeekdays,perDay:storiesPerDay,time:storyTime},feedTime,strategic_instructions:strategicInstructions,stage:nextStage};
    const res=await fetch("/api/ai/content-plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clientId:id,requested})});
    const data=await res.json();if(!res.ok)throw new Error(data.error||"Não foi possível gerar.");
    const ideas:Idea[]=data.plan.items;
@@ -46,7 +47,7 @@ export default function AIPlanningPage(){
     const [h,m]=time.split(":").map(Number);d.setHours(h,m,0,0);
     return {...idea,scheduled_at:d.toISOString()};
    });
-   setPlan(scheduled);setStrategicNote(data.plan.strategic_note||"");setNotesAI(data.plan.notes||[]);
+   if(nextStage==="feed"){setPlan(scheduled);setStoriesGenerated(false);}else{setPlan(old=>[...old,...scheduled]);setStoriesGenerated(true);}setStrategicNote(data.plan.strategic_note||"");setNotesAI(old=>[...old,...(data.plan.notes||[])]);
   }catch(e:any){setError(e.message||"Erro ao gerar planejamento.");}finally{setLoading(false);}
  }
  async function saveToCalendar(){
@@ -58,7 +59,7 @@ export default function AIPlanningPage(){
   const steps=(data||[]).flatMap((row:any,i:number)=>{const p=plan[i];return [["theme",p.title],["script",p.script],["media",p.visual_direction],["caption",p.caption]].map(([key,body],j)=>({organization_id:organization.id,content_id:row.id,step_key:key,title:["Tema","Roteiro","Mídia","Legenda"][j],body,status:"pending",sort_order:j}));});
   const {error:stepError}=await sb.from("content_workflow_steps").insert(steps);
   if(stepError)setError("Os conteúdos foram criados, mas houve falha ao criar etapas: "+stepError.message);
-  else{setSuccess(plan.length+" conteúdos adicionados ao calendário como “Em aprovação”. Revise cada peça antes de enviar ao cliente.");setPlan([]);}
+  else{setSuccess(plan.length+" conteúdos adicionados ao calendário como “Em aprovação”. Revise cada peça antes de enviar ao cliente.");setPlan([]);setStoriesGenerated(false);setStage("feed");}
   setSaving(false);
  }
  return <div className="module-page">
@@ -78,10 +79,13 @@ export default function AIPlanningPage(){
     </div>
     <label>Horário padrão do feed<input type="time" value={feedTime} onChange={e=>setFeedTime(e.target.value)}/></label><label>Horário padrão dos stories<input type="time" value={storyTime} onChange={e=>setStoryTime(e.target.value)}/></label>
    </div>
-   <div className="briefing-actions" style={{marginTop:16}}><button className="button" onClick={generate} disabled={loading||total===0}>{loading?<><LoaderCircle size={16}/> Analisando briefing e criando ideias...</>:<><Sparkles size={16}/> Gerar planejamento · {total} conteúdos</>}</button></div>
+   <div className="briefing-actions" style={{marginTop:16}}><button className="button" onClick={()=>generate("feed")} disabled={loading||counts.reel+counts.post+counts.carousel===0}>{loading&&stage==="feed"?<><LoaderCircle size={16}/> Criando conteúdos do feed...</>:<><Sparkles size={16}/> 1. Gerar conteúdos do feed · {counts.reel+counts.post+counts.carousel}</>}</button></div>
+   {loading&&<div role="status" aria-live="polite" style={{marginTop:16,padding:16,border:"1px solid var(--border,#e5e7eb)",borderRadius:12}}><div style={{display:"flex",alignItems:"center",gap:10,fontWeight:600}}><LoaderCircle size={20} className="animate-spin"/>{stage==="feed"?"A IA está analisando a estratégia e criando os conteúdos do feed...":"A IA está criando os Stories com base no planejamento já gerado..."}</div><p className="muted" style={{margin:"8px 0 0"}}>Isso pode levar alguns instantes. Não feche esta página.</p><progress style={{width:"100%",marginTop:12}}/></div>}
+   {!!plan.length&&!storiesGenerated&&<div className="briefing-completed-note" style={{marginTop:16,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><span><CheckCircle2 size={17} style={{verticalAlign:"-3px",marginRight:6}}/>Conteúdos do feed gerados: {plan.length}. Agora você pode criar os Stories em uma segunda etapa.</span><button className="button" onClick={()=>generate("stories")} disabled={loading||storyCount===0}><Sparkles size={16}/> 2. Gerar Stories · {storyCount}</button></div>}
+   {storiesGenerated&&<p className="status" style={{marginTop:14}}><CheckCircle2 size={17} style={{verticalAlign:"-3px",marginRight:6}}/>Feed e Stories gerados! Revise tudo abaixo e adicione ao calendário.</p>}
    {!briefings.length&&<p className="muted">Este cliente ainda não tem briefing respondido. A IA também considera as informações complementares e a estratégia cadastrada.</p>}
   </section>
-  {!!plan.length&&<section className="module-panel"><div className="briefing-editor-head"><div><h3>Prévia do planejamento gerado</h3><p className="muted">{plan.length} conteúdos · confira e depois envie para o calendário em aprovação.</p></div><button className="button" onClick={saveToCalendar} disabled={saving}>{saving?"Salvando...":"Adicionar ao calendário para aprovação"}</button></div>
+  {!!plan.length&&<section className="module-panel"><div className="briefing-editor-head"><div><h3>Prévia do planejamento gerado</h3><p className="muted">{plan.length} conteúdos · {storiesGenerated?"feed e Stories concluídos":"conteúdos do feed gerados"} · confira antes de enviar ao calendário.</p></div><button className="button" onClick={saveToCalendar} disabled={saving}>{saving?"Salvando...":"Adicionar ao calendário para aprovação"}</button></div>
    {strategicNote&&<div className="briefing-completed-note"><CheckCircle2 size={17}/>{strategicNote}</div>}
    {notesAI.length>0&&<ul>{notesAI.map((n,i)=><li key={i}>{n}</li>)}</ul>}
    <div style={{display:"grid",gap:12,marginTop:14}}>{plan.map((p,i)=><article className="briefing-question" key={i}><div className="briefing-question-tools"><span>{labels[p.format]||p.format} · {new Date(p.scheduled_at!).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}</span><span>{p.pillar}</span></div><h4>{p.title}</h4><p><b>Objetivo:</b> {p.objective}</p><p><b>Gancho:</b> {p.hook}</p><p style={{whiteSpace:"pre-wrap"}}><b>Roteiro / estrutura:</b> {p.script}</p><p style={{whiteSpace:"pre-wrap"}}><b>Legenda:</b> {p.caption}</p><p><b>CTA:</b> {p.cta}</p><p><b>Direção visual:</b> {p.visual_direction}</p></article>)}</div>
