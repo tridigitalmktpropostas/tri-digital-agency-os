@@ -48,9 +48,9 @@ export default function ClientSocialPage() {
     {notice && <p className="status">{notice}</p>}{error && <p className="error">{error}</p>}
     <section className="module-panel" style={{marginTop:16}}>
       <h3><Instagram size={18}/> Instagram · {client?.name}</h3>
-      <p className="muted">A conexão usa o Login Unificado da Meta. O responsável pelo negócio entra com Instagram ou Facebook, escolhe o portfólio empresarial e compartilha a conta profissional com a Tri Digital.</p>
-      <a className="button" href={"/api/instagram/connect?client_id="+encodeURIComponent(id)}><Link2 size={15}/> Conectar conta do Instagram</a>
-      <p className="muted" style={{marginTop:12}}>É necessário que a conta seja profissional (Empresa ou Criador) e esteja disponível no portfólio empresarial do cliente. A senha nunca é solicitada ou armazenada pela Tri Digital.</p>
+      <p className="muted">A conexão usa o Login Unificado da Meta. Durante a autorização, selecione o portfólio empresarial que administra a conta e compartilhe somente o ativo <strong>Conta do Instagram</strong>. Não selecione Página do Facebook nem conta de anúncios. A Meta pode solicitar um perfil Meta que tenha acesso a esse portfólio para concluir a autorização.</p>
+      <a className="button" href={"/api/instagram/connect?client_id="+encodeURIComponent(id)}><Link2 size={15}/> Conectar somente o Instagram</a>
+      <p className="muted" style={{marginTop:12}}>A conta precisa ser profissional (Empresa ou Criador). A Tri Digital não solicita nem armazena a senha do Instagram. Para que apareça na autorização, a conta profissional precisa estar disponível no portfólio empresarial que administra o ativo.</p>
     </section>
     <section className="module-panel" style={{marginTop:16}}>
       <h3><ShieldCheck size={18}/> Contas conectadas</h3>
