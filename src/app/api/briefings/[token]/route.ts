@@ -8,7 +8,7 @@ export async function GET(_request:NextRequest,context:{params:Promise<{token:st
   if(!/^[a-f0-9]{24,64}$/i.test(token))return NextResponse.json({error:"Link de briefing inválido."},{status:404});
   const admin=supabaseAdmin();
   const {data:briefing,error}=await admin.from("client_briefings").select("id,title,status,questions,answers,completed_at,client_id").eq("public_token",token).maybeSingle();
-  if(error||!briefing)return NextResponse.json({error:"Este briefing não foi encontrado ou não está mais disponível."},{status:404});
+  if(error||!briefing||!["sent","completed"].includes(briefing.status))return NextResponse.json({error:"Este briefing não foi encontrado ou não está mais disponível."},{status:404});
   const {data:client}=await admin.from("clients").select("name,logo_url").eq("id",briefing.client_id).maybeSingle();
   return NextResponse.json({briefing:{id:briefing.id,title:briefing.title,status:briefing.status,questions:briefing.questions||[],completed_at:briefing.completed_at},client});
  }catch(error){console.error("Briefing public GET:",error);return NextResponse.json({error:"Não foi possível carregar o briefing."},{status:500});}
