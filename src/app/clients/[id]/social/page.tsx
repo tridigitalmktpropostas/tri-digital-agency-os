@@ -48,20 +48,20 @@ export default function ClientSocialPage() {
     {notice && <p className="status">{notice}</p>}{error && <p className="error">{error}</p>}
     <section className="module-panel" style={{marginTop:16}}>
       <h3><Instagram size={18}/> Instagram · {client?.name}</h3>
-      <p className="muted">A conexão é feita pelo próprio Instagram. O cliente entra na conta profissional e concede as permissões à Tri Digital.</p>
+      <p className="muted">A conexão usa o Login Unificado da Meta. O responsável pelo negócio entra com Instagram ou Facebook, escolhe o portfólio empresarial e compartilha a conta profissional com a Tri Digital.</p>
       <a className="button" href={"/api/instagram/connect?client_id="+encodeURIComponent(id)}><Link2 size={15}/> Conectar conta do Instagram</a>
-      <p className="muted" style={{marginTop:12}}>É necessário usar uma conta profissional (Empresa ou Criador). A senha do Instagram nunca é solicitada ou armazenada pela Tri Digital.</p>
+      <p className="muted" style={{marginTop:12}}>É necessário que a conta seja profissional (Empresa ou Criador) e esteja disponível no portfólio empresarial do cliente. A senha nunca é solicitada ou armazenada pela Tri Digital.</p>
     </section>
     <section className="module-panel" style={{marginTop:16}}>
       <h3><ShieldCheck size={18}/> Contas conectadas</h3>
       {accounts.length === 0 ? <div className="empty">Nenhuma conta conectada ainda.</div> : accounts.map(account => <div className="invite-link-row" key={account.id}>
-        <div><b>{account.account_name || "Instagram"}</b><small>{account.status === "connected" ? "Conectada" : "Desconectada"} · ID {account.platform_account_id}</small><small>Token válido até {account.token_expires_at ? new Date(account.token_expires_at).toLocaleDateString("pt-BR") : "—"}</small></div>
+        <div><b>{account.account_name || "Instagram"}</b><small>{account.status === "connected" ? "Conectada" : "Desconectada"} · ID {account.platform_account_id}</small><small>Token válido até {account.token_expires_at ? new Date(account.token_expires_at).toLocaleDateString("pt-BR") : "Sem expiração informada"}</small></div>
         <button className="secondary" disabled={busy===account.id || account.status!=="connected"} onClick={()=>disconnect(account.id)}><Unlink size={14}/> {busy===account.id?"Aguarde...":"Desconectar"}</button>
       </div>)}
     </section>
     <section className="module-panel" style={{marginTop:16}}>
       <h3><RefreshCw size={18}/> Próxima etapa</h3>
-      <p className="muted">Depois de configurar o aplicativo da Meta e aprovar as permissões, habilitaremos a fila de publicações e o agendamento automático. Até lá, nenhum conteúdo será publicado automaticamente.</p>
+      <p className="muted">Depois de concluir a análise do app e obter acesso avançado às permissões da Meta, habilitaremos a fila de publicações e o agendamento automático. Até lá, nenhum conteúdo será publicado automaticamente.</p>
     </section>
   </div>;
 }
