@@ -32,7 +32,7 @@ const publicPaths=["/login","/signup","/join"];
 export default function AppShell({children}:{children:React.ReactNode}){
  const path=usePathname(),router=useRouter();const {user,organization,loading}=useWorkspace();
  const [collapsed,setCollapsed]=useState(false),[reportsOpen,setReportsOpen]=useState(false);
- useEffect(()=>{if(loading)return;if(publicPaths.includes(path)||path.startsWith("/briefing/")||path.startsWith("/client-access/")||path==="/client-portal"){if(user&&path!=="/join"&&!path.startsWith("/briefing/"))router.replace(organization?"/":"/onboarding");return;}if(path==="/onboarding"){if(!user)router.replace("/login");else if(organization)router.replace("/");return;}if(!user){router.replace("/login");return;}if(!organization){router.replace("/onboarding");}},[path,user,organization,loading,router]);
+ useEffect(()=>{if(loading)return;if(path.startsWith("/client-access/")||path==="/client-portal"||path.startsWith("/briefing/"))return;if(publicPaths.includes(path)){if(user&&path!=="/join")router.replace(organization?"/":"/onboarding");return;}if(path==="/onboarding"){if(!user)router.replace("/login");else if(organization)router.replace("/");return;}if(!user){router.replace("/login");return;}if(!organization){router.replace("/onboarding");}},[path,user,organization,loading,router]);
  if(publicPaths.includes(path)||path.startsWith("/briefing/")||path.startsWith("/client-access/")||path==="/client-portal"||path==="/onboarding")return <>{children}</>;
  if(loading||!user||!organization)return <div className="auth-wrap"><div className="muted">Carregando seu workspace...</div></div>;
  const signout=async()=>{await supabaseBrowser().auth.signOut();router.replace("/login");};
