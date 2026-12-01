@@ -90,15 +90,15 @@ export default function ClientBriefingsPage(){
   if(questions.some(q=>!q.label.trim())){setError("Preencha o texto de todas as perguntas.");return;}
   setBusy(true);setError("");setNotice("");
   const sb=supabaseBrowser();
-  const payload:any={organization_id:organization.id,client_id:id,title:title.trim(),questions,status};
-  if(status==="sent"&&!selected?.sent_at)payload.sent_at=new Date().toISOString();
+  const effectiveStatus:selected&&selected.status!=="draft"?selected.status:status;\n  const payload:any={organization_id:organization.id,client_id:id,title:title.trim(),questions,status:effectiveStatus};
+  if(effectiveStatus==="sent"&&!selected?.sent_at)payload.sent_at=new Date().toISOString();
   const result=selected
    ? await sb.from("client_briefings").update(payload).eq("id",selected.id).eq("organization_id",organization.id).select("*").single()
    : await sb.from("client_briefings").insert(payload).select("*").single();
   if(result.error){setError(result.error.message);setBusy(false);return;}
   const saved=result.data as Briefing;
   setSelected(saved);
-  setNotice(status==="sent"?"Briefing publicado. Copie o link para compartilhar com o cliente.":"Briefing salvo. Você pode continuar editando quando quiser.");
+  setNotice(effectiveStatus==="sent"?"Briefing publicado. Copie o link para compartilhar com o cliente.":effectiveStatus==="completed"?"Formulário atualizado. As respostas já recebidas foram preservadas.":"Briefing salvo. Você pode continuar editando quando quiser.");
   await load();
   setBusy(false);
  }
