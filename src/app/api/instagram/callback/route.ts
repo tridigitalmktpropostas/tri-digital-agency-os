@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user || user.id !== payload.userId) return back(request, clientId, "session_expired");
 
-    const appId = process.env.META_APP_ID || process.env.INSTAGRAM_APP_ID;
+    const appId = process.env.META_APP_ID || "1822956025422470";
     const appSecret = process.env.META_APP_SECRET || process.env.INSTAGRAM_APP_SECRET;
     if (!appId || !appSecret) throw new Error("Credenciais da Meta não configuradas. Confira META_APP_ID e META_APP_SECRET na Vercel.");
 
@@ -122,7 +122,7 @@ export async function GET(request: NextRequest) {
             username: account.username || null,
             api_version: API_VERSION,
             login_type: "instagram_unified_login",
-            config_id: process.env.META_LOGIN_CONFIG_ID || null,
+            config_id: process.env.META_LOGIN_CONFIG_ID || "1462080312793481",
             token_type: "business_integration_system_user",
             client_business_id: businessData.client_business_id || null
           },
