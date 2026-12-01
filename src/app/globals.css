@@ -236,3 +236,53 @@ input:focus,textarea:focus,select:focus{border-color:#7397f7;box-shadow:0 0 0 4p
 .client-agency-month-grid .content-card.published{background:#e7f8ef;border-left:3px solid #42a77a;color:#176c4a}
 .client-agency-month-grid .content-card .status{font-size:9px;width:max-content}
 .client-agency-month-grid .content-card .format-tag{font-size:9px;width:max-content}
+
+
+/* Client review modal: same split workspace as agency editor, approval-only */
+.client-review-agency-layout{width:min(1320px,96vw);max-width:1320px!important;height:min(94vh,980px);max-height:94vh!important;overflow:hidden;display:flex;flex-direction:column;background:#fff}
+.client-review-backdrop{padding:2vh 2vw}
+.client-review-topbar{display:flex;align-items:center;gap:18px;flex:none;min-height:68px}
+.client-review-topbar .client-avatar{width:36px;height:36px;flex:none}
+.client-review-date{margin-left:auto;display:flex;align-items:center;gap:8px;color:#535c6d;font-size:12px;padding:9px 13px;border:1px solid #e5e7ef;border-radius:10px;background:#fff}
+.client-review-workspace{display:grid;grid-template-columns:minmax(270px,31%) minmax(0,1fr);flex:1;min-height:0;overflow:hidden}
+.client-review-preview{padding:24px 22px;background:#f5f6f9;border-right:1px solid #e8eaf0;overflow:auto}
+.client-review-preview>.eyebrow{display:block;margin-bottom:18px;color:#858b99}
+.client-review-social-card{max-width:390px;margin:0 auto;background:#fff;border:1px solid #e5e7ed;border-radius:15px;padding:13px;box-shadow:0 4px 16px rgba(28,35,60,.05)}
+.client-review-social-head{display:flex;align-items:center;gap:9px;margin-bottom:12px;font-size:12px}
+.client-review-social-head>div:nth-child(2){display:grid;gap:3px;flex:1}
+.client-review-social-head small{font-size:10px;color:#8b91a0}
+.client-review-media{display:grid;place-items:center;background:#f8f8fa;border:1px solid #eceef2;border-radius:9px;overflow:hidden;min-height:180px}
+.client-review-media img,.client-review-media video{display:block;width:100%;max-height:520px;object-fit:contain}
+.client-review-empty-media{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;background:#fafafa;border:1px dashed #dfe2e8;border-radius:9px;color:#9aa0aa}
+.client-review-empty-media b{font-size:13px;color:#666e7d}
+.client-review-empty-media small{font-size:11px}
+.client-review-caption{padding:13px 3px 3px;color:#343a46;font-size:12px;line-height:1.6}
+.client-review-caption p{white-space:pre-wrap;margin:8px 0 0;overflow-wrap:anywhere}
+.client-review-hint{max-width:390px;margin:13px auto;font-size:11px;line-height:1.6}
+.client-review-main{min-width:0;overflow:auto;display:flex;flex-direction:column;background:#fff}
+.client-review-stage-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:14px 18px;border-bottom:1px solid #eceef2;background:#fff;position:sticky;top:0;z-index:2}
+.client-review-stage-tabs button{min-width:0;display:grid;gap:6px;justify-items:center;padding:11px 6px;border:1px solid #e6e8ee;border-radius:12px;background:#fff;color:#555d6b;cursor:pointer}
+.client-review-stage-tabs button.active{border-color:#8b83e7;background:#f8f7ff;box-shadow:0 0 0 2px rgba(111,100,215,.08)}
+.client-review-stage-tabs button b{font-size:12px}
+.client-review-stage-tabs button small{display:flex;align-items:center;gap:5px;color:#858b98;font-size:10px}
+.client-review-dot{width:7px;height:7px;border-radius:50%;background:#c2c6ce}
+.client-review-dot.approved{background:#32a475}.client-review-dot.rejected{background:#d65f5f}
+.client-review-stage-panel{padding:26px 28px;max-width:1000px;width:100%;margin:0 auto}
+.client-review-stage-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:22px}
+.client-review-stage-heading h2{font-size:19px;margin:5px 0 0;color:#252c3b}
+.client-review-readonly-fields{display:grid;gap:16px}
+.client-review-readonly-fields>div{display:grid;gap:7px}
+.client-review-readonly-fields label,.client-review-feedback label{font-size:12px;font-weight:700;color:#606879}
+.client-review-readonly-fields p{margin:0;padding:12px 14px;border:1px solid #e2e5ec;border-radius:11px;background:#fff;color:#343a46;font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.client-review-stage-media{display:grid;justify-items:start;gap:10px}
+.client-review-stage-media img,.client-review-stage-media video{max-width:100%;max-height:460px;object-fit:contain;border:1px solid #e7e9ef;border-radius:11px;background:#f8f8fa}
+.client-review-stage-media a{font-size:12px;color:#5e56c9}
+.client-review-previous-note{margin-top:20px;padding:12px 14px;background:#fff8e8;border:1px solid #f3e3bc;border-radius:10px;color:#73591e;font-size:12px}
+.client-review-previous-note p{margin:6px 0 0;line-height:1.6}
+.client-review-feedback{display:grid;gap:8px;margin-top:24px}
+.client-review-feedback textarea{width:100%;padding:13px 14px;border:1px solid #dfe3eb;border-radius:11px;resize:vertical;font:inherit;font-size:13px;line-height:1.5;background:#fff}
+.client-review-feedback textarea:focus{outline:2px solid #e4e1ff;border-color:#8980df}
+.client-review-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px;padding-bottom:26px}
+.client-review-actions button{min-height:40px}
+.client-review-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+@media(max-width:800px){.client-review-agency-layout{width:98vw;height:96vh;max-height:96vh}.client-review-workspace{grid-template-columns:1fr;overflow:auto}.client-review-preview{border-right:0;border-bottom:1px solid #e8eaf0;padding:16px}.client-review-social-card{max-width:440px}.client-review-preview>.eyebrow{margin-bottom:10px}.client-review-main{overflow:visible}.client-review-stage-panel{padding:20px 16px}.client-review-stage-tabs{padding:10px;gap:5px}.client-review-stage-tabs button{padding:9px 3px}.client-review-stage-tabs button b{font-size:10px}.client-review-date{font-size:10px;padding:7px}.client-review-footer{align-items:flex-start;flex-direction:column}.client-review-footer>div{width:100%;justify-content:flex-end}}
