@@ -13,9 +13,9 @@ export default function AIPlanningPage(){
  const {id}=useParams<{id:string}>();const {organization,user}=useWorkspace();
  const [client,setClient]=useState<any>(null),[briefings,setBriefings]=useState<any[]>([]),[notes,setNotes]=useState<any[]>([]);
  const [counts,setCounts]=useState({reel:4,post:4,carousel:2});const [start,setStart]=useState(localDate(new Date()));const [end,setEnd]=useState(localDate(new Date(Date.now()+29*86400000)));
- const [storyDays,setStoryDays]=useState(5),[storiesPerDay,setStoriesPerDay]=useState(3),[allDays,setAllDays]=useState(false);
+ const weekdayOptions=[{value:1,label:"Seg"},{value:2,label:"Ter"},{value:3,label:"Qua"},{value:4,label:"Qui"},{value:5,label:"Sex"},{value:6,label:"Sáb"},{value:0,label:"Dom"}];\n const [publishDays,setPublishDays]=useState<number[]>([1,2,3,4,5]),[storyWeekdays,setStoryWeekdays]=useState<number[]>([1,2,3,4,5]),[storiesPerDay,setStoriesPerDay]=useState(3);
  const [feedTime,setFeedTime]=useState("18:00"),[storyTime,setStoryTime]=useState("09:00");
- const [plan,setPlan]=useState<Idea[]>([]),[strategicNote,setStrategicNote]=useState(""),[notesAI,setNotesAI]=useState<string[]>([]);
+ const [plan,setPlan]=useState<Idea[]>([]),[strategicNote,setStrategicNote]=useState(""),[notesAI,setNotesAI]=useState<string[]>([]),[strategicInstructions,setStrategicInstructions]=useState("");
  const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
  useEffect(()=>{if(!organization||!id)return;(async()=>{const sb=supabaseBrowser();const [c,b,n]=await Promise.all([
   sb.from("clients").select("id,name,company_name,instagram_handle,website,notes").eq("id",id).eq("organization_id",organization.id).single(),
@@ -23,22 +23,22 @@ export default function AIPlanningPage(){
   sb.from("client_briefing_notes").select("title,content").eq("client_id",id).eq("organization_id",organization.id).order("created_at",{ascending:false})
  ]);if(c.error)setError(c.error.message);else setClient(c.data);setBriefings(b.data||[]);setNotes(n.data||[]);})();},[organization?.id,id]);
  const days=useMemo(()=>{const a=new Date(start+"T12:00:00"),b=new Date(end+"T12:00:00");return Math.max(1,Math.floor((b.getTime()-a.getTime())/86400000)+1);},[start,end]);
- const storyCount=Math.ceil(days/7)*(allDays?7:storyDays)*storiesPerDay;
+ const countDays=(selected:number[])=>{let n=0;for(let d=new Date(start+"T12:00:00");d<=new Date(end+"T12:00:00");d.setDate(d.getDate()+1))if(selected.includes(d.getDay()))n++;return n;};\n const storyCount=countDays(storyWeekdays)*storiesPerDay;
  const total=counts.reel+counts.post+counts.carousel+storyCount;
  async function generate(){
   setLoading(true);setError("");setSuccess("");setPlan([]);
   try{
-   const requested={counts:{...counts,story:storyCount},period:{start,end,days},stories:{allDays,daysPerWeek:allDays?7:storyDays,perDay:storiesPerDay,time:storyTime},feedTime};
+   const requested={counts:{...counts,story:storyCount},period:{start,end,days},daysOfWeek:publishDays,stories:{daysOfWeek:storyWeekdays,perDay:storiesPerDay,time:storyTime},feedTime,strategic_instructions:strategicInstructions};
    const res=await fetch("/api/ai/content-plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clientId:id,requested})});
    const data=await res.json();if(!res.ok)throw new Error(data.error||"Não foi possível gerar.");
    const ideas:Idea[]=data.plan.items;
    const from=new Date(start+"T12:00:00"),to=new Date(end+"T12:00:00");
-   const eligible:Date[]=[];for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1)){if(allDays||d.getDay()!==0)eligible.push(new Date(d));}
+   const eligible:Date[]=[];for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1)){if(publishDays.includes(d.getDay()))eligible.push(new Date(d));}
    let feedIndex=0,storyIndex=0;
    const storyWeekdays=allDays?[0,1,2,3,4,5,6]:[1,2,3,4,5,6,0].slice(0,storyDays);
    const scheduled=ideas.map((idea,i)=>{
     let d:Date;let time:string;
-    if(idea.format==="story"){const available=[];for(let day=new Date(from);day<=to;day.setDate(day.getDate()+1)){if(storyWeekdays.includes(day.getDay()))available.push(new Date(day));}d=available[Math.floor(storyIndex/ storiesPerDay)%Math.max(1,available.length)]||from;time=storyTime;storyIndex++;}
+    if(idea.format==="story"){const available=[];for(let day=new Date(from);day<=to;day.setDate(day.getDate()+1)){if(storyWeekdays.includes(day.getDay()))available.push(new Date(day));}d=storyDates[Math.floor(storyIndex/storiesPerDay)%Math.max(1,storyDates.length)]||from;time=storyTime;storyIndex++;}
     else{d=eligible[feedIndex%Math.max(1,eligible.length)]||from;time=feedTime;feedIndex++;}
     const [h,m]=time.split(":").map(Number);d.setHours(h,m,0,0);
     return {...idea,scheduled_at:d.toISOString()};
@@ -49,7 +49,7 @@ export default function AIPlanningPage(){
  async function saveToCalendar(){
   if(!organization||!user||!plan.length)return;setSaving(true);setError("");setSuccess("");
   const sb=supabaseBrowser();
-  const rows=plan.map((p,i)=>({organization_id:organization.id,client_id:id,title:p.title,objective:p.objective,format:p.format,social_network:"instagram",workflow:"flow",status:"in_review",caption:p.caption,hashtags:[],scheduled_at:p.scheduled_at,metadata:{ai_generated:true,script:p.script,hook:p.hook,cta:p.cta,pillar:p.pillar,visual_direction:p.visual_direction,ai_strategic_note:strategicNote},created_by:user.id,sort_order:i}));
+  const rows=plan.map((p,i)=>({organization_id:organization.id,client_id:id,title:p.title,objective:p.objective,format:p.format,social_network:"instagram",workflow:"flow",status:"in_review",caption:p.caption,hashtags:[],scheduled_at:p.scheduled_at,metadata:{ai_generated:true,script:p.script,hook:p.hook,cta:p.cta,pillar:p.pillar,visual_direction:p.visual_direction,ai_strategic_note:strategicNote,ai_strategic_instructions:strategicInstructions,objective:p.objective,hook:p.hook,cta:p.cta,pillar:p.pillar},created_by:user.id,sort_order:i}));
   const {data,error:insertError}=await sb.from("content_items").insert(rows).select("id");
   if(insertError){setError(insertError.message);setSaving(false);return;}
   const steps=(data||[]).flatMap((row:any,i:number)=>{const p=plan[i];return [["theme",p.title],["script",p.script],["media",p.visual_direction],["caption",p.caption]].map(([key,body],j)=>({organization_id:organization.id,content_id:row.id,step_key:key,title:["Tema","Roteiro","Mídia","Legenda"][j],body,status:"pending",sort_order:j}));});
@@ -63,7 +63,7 @@ export default function AIPlanningPage(){
   <header className="page-head"><div><div className="eyebrow">Estratégia e produção</div><h1 className="heading"><BrainCircuit size={26} style={{verticalAlign:"-5px",marginRight:8}}/>Planejamento com IA</h1><p className="muted">{client?.name||"Cliente"} · A IA considera briefing respondido, informações complementares, estratégia e conteúdos recentes.</p></div><Link className="secondary" href={"/clients/"+id+"/calendar"}><ArrowLeft size={15}/> Voltar ao calendário</Link></header>
   {error&&<p className="error">{error}</p>}{success&&<p className="status">{success} <Link href={"/clients/"+id+"/calendar"}>Ver calendário</Link></p>}
   <section className="module-panel" style={{marginBottom:18}}><div className="briefing-editor-head"><div><h3><Sparkles size={18} style={{verticalAlign:"-3px",marginRight:7}}/>Configurar planejamento</h3><p className="muted">Escolha o volume de cada formato e o período que a IA deve preencher.</p></div><span className="briefing-status completed">{briefings.length} briefing(s) · {notes.length} nota(s)</span></div>
-   <div className="form-grid" style={{marginTop:16}}>
+   <div className="form-grid" style={{marginTop:16}}>\n    <label className="wide">Direcionamento estratégico deste mês<textarea rows={4} value={strategicInstructions} onChange={e=>setStrategicInstructions(e.target.value)} placeholder="Ex.: neste mês queremos fortalecer autoridade, divulgar a nova unidade, priorizar vídeos com bastidores, evitar posts promocionais e trabalhar a campanha de matrículas..."/></label>\n    <div className="wide"><b>Dias de publicação do feed</b><p className="muted">A IA vai distribuir os conteúdos somente nos dias selecionados.</p><div className="actions" style={{flexWrap:"wrap"}}>{weekdayOptions.map(d=><label key={d.value} className="option-row"><input type="checkbox" checked={publishDays.includes(d.value)} onChange={e=>setPublishDays(old=>e.target.checked?[...old,d.value]:old.filter(x=>x!==d.value))}/>{d.label}</label>)}</div></div>
     <label>Início do planejamento<input type="date" value={start} onChange={e=>setStart(e.target.value)}/></label><label>Fim do planejamento<input type="date" min={start} value={end} onChange={e=>setEnd(e.target.value)}/></label>
     {formatList.slice(0,3).map(f=><label key={f}>{labels[f]} no período<input type="number" min="0" max="60" value={(counts as any)[f]} onChange={e=>setCounts(old=>({...old,[f]:Math.max(0,Math.min(60,Number(e.target.value)||0))}))}/></label>)}
     <div className="wide" style={{border:"1px solid var(--border,#e5e7eb)",borderRadius:12,padding:15,display:"grid",gap:12}}>
