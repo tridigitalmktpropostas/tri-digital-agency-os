@@ -18,7 +18,7 @@ export default function AIPlanningPage(){
  const [feedTime,setFeedTime]=useState("18:00"),[storyTime,setStoryTime]=useState("09:00");
  const [plan,setPlan]=useState<Idea[]>([]),[strategicNote,setStrategicNote]=useState(""),[notesAI,setNotesAI]=useState<string[]>([]),[strategicInstructions,setStrategicInstructions]=useState("");
  const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[stage,setStage]=useState<"feed"|"stories">("feed"),[storiesGenerated,setStoriesGenerated]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
- const [chatOpen,setChatOpen]=useState(false),[chatMessages,setChatMessages]=useState<{role:"user"|"assistant";content:string}[]>([]),[chatInput,setChatInput]=useState(""),[chatBusy,setChatBusy]=useState(false),[chatError,setChatError]=useState("");
+ const [chatOpen,setChatOpen]=useState(false),[chatMessages,setChatMessages]=useState<{role:"user"|"assistant";content:string}[]>([]),[chatInput,setChatInput]=useState(""),[chatBusy,setChatBusy]=useState(false),[chatError,setChatError]=useState(""),[convertBusy,setConvertBusy]=useState(false);
  useEffect(()=>{if(!organization||!id)return;(async()=>{const sb=supabaseBrowser();const [c,b,n]=await Promise.all([
   sb.from("clients").select("id,name,company_name,instagram_handle,website,notes").eq("id",id).eq("organization_id",organization.id).single(),
   sb.from("client_briefings").select("title,questions,answers,completed_at,status").eq("client_id",id).eq("organization_id",organization.id).eq("status","completed").order("completed_at",{ascending:false}),
@@ -69,6 +69,18 @@ export default function AIPlanningPage(){
   try{const res=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clientId:id,messages:next})});const data=await res.json();if(!res.ok)throw new Error(data.error||"Não foi possível enviar a mensagem.");setChatMessages(old=>[...old,{role:"assistant",content:data.message}]);}
   catch(err:any){setChatError(err.message||"Falha ao conversar com o Gemini.");setChatMessages(old=>old.slice(0,-1));setChatInput(text);}
   finally{setChatBusy(false);}
+ }
+ async function convertChatToPlan(){
+  if(!chatMessages.length||convertBusy)return;setConvertBusy(true);setChatError("");
+  try{
+   const res=await fetch("/api/ai/chat/to-plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clientId:id,messages:chatMessages})});
+   const data=await res.json();if(!res.ok)throw new Error(data.error||"Não foi possível transformar a conversa.");
+   if(!data.items?.length)throw new Error(data.message||"Não encontrei conteúdos concretos nessa conversa. Peça ao Gemini para organizar as ideias em publicações antes de tentar novamente.");
+   const from=new Date(start+"T12:00:00"),to=new Date(end+"T12:00:00");const eligible:Date[]=[];
+   for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1)){if(!publishDays.length||publishDays.includes(d.getDay()))eligible.push(new Date(d));}
+   const imported=data.items.map((p:any,i:number)=>{const d=new Date(eligible[i%Math.max(1,eligible.length)]||from);const time=p.format==="story"?storyTime:feedTime;const [h,m]=time.split(":").map(Number);d.setHours(h,m,0,0);return {...p,scheduled_at:d.toISOString(),review:"pending" as const,dialogue:[]};});
+   setPlan(old=>[...old,...imported]);setStrategicNote("Conteúdos extraídos da conversa com Gemini. Revise as datas e os detalhes antes de adicionar ao calendário.");setChatOpen(false);setSuccess(imported.length+" conteúdo(s) trazido(s) do chat para a prévia do planejamento.");
+  }catch(e:any){setChatError(e.message||"Falha ao transformar a conversa.");}finally{setConvertBusy(false);}
  }
  async function updateReview(index:number,review:"approved"|"rejected"){setPlan(current=>current.map((p,i)=>i===index?{...p,review}:p));}
  async function regenerateIdea(index:number){
@@ -129,7 +141,7 @@ export default function AIPlanningPage(){
    <section style={{width:"min(560px,100%)",height:"100%",background:"var(--panel, #fff)",display:"flex",flexDirection:"column",boxShadow:"-12px 0 40px rgba(0,0,0,.18)"}}>
     <header style={{padding:"18px 20px",borderBottom:"1px solid var(--border,#e5e7eb)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
      <div style={{display:"flex",alignItems:"center",gap:10}}><span style={{width:38,height:38,borderRadius:12,display:"grid",placeItems:"center",background:"rgba(99,102,241,.12)",color:"var(--primary,#6257d9)"}}><BrainCircuit size={21}/></span><div><b>Gemini</b><div className="muted" style={{fontSize:12}}>Conversa livre · {client?.name||"Tri Digital"}</div></div></div>
-     <div style={{display:"flex",gap:8}}><button className="secondary" title="Nova conversa" onClick={()=>{setChatMessages([]);setChatError("");setChatInput("");}}><Trash2 size={15}/> Limpar</button><button className="secondary" aria-label="Fechar chat" onClick={()=>setChatOpen(false)}>×</button></div>
+     <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="button" onClick={convertChatToPlan} disabled={!chatMessages.length||convertBusy||chatBusy}>{convertBusy?<><LoaderCircle size={15}/> Organizando...</>:<><CalendarDays size={15}/> Levar para planejamento</>}</button><button className="secondary" title="Nova conversa" onClick={()=>{setChatMessages([]);setChatError("");setChatInput("");}}><Trash2 size={15}/> Limpar</button><button className="secondary" aria-label="Fechar chat" onClick={()=>setChatOpen(false)}>×</button></div>
     </header>
     <div style={{flex:1,overflowY:"auto",padding:18,display:"flex",flexDirection:"column",gap:14}}>
      {chatMessages.length===0&&<div style={{margin:"auto",textAlign:"center",maxWidth:340}}><BrainCircuit size={34} style={{color:"var(--primary,#6257d9)",marginBottom:12}}/><h3 style={{margin:"0 0 8px"}}>Converse com o Gemini</h3><p className="muted">Comece uma conversa do zero. Pergunte, explore ideias ou desenvolva qualquer assunto no seu próprio ritmo.</p></div>}
