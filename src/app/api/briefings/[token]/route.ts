@@ -38,7 +38,7 @@ export async function POST(request:NextRequest,context:{params:Promise<{token:st
     admin.from("client_briefing_notes").select("title,content").eq("client_id",briefing.client_id).eq("organization_id",briefing.organization_id),
     admin.from("client_strategies").select("id,strategy_document").eq("client_id",briefing.client_id).eq("organization_id",briefing.organization_id).maybeSingle()
    ]);
-   if(client.data&&process.env.OPENAI_API_KEY){
+   if(client.data&&process.env.GEMINI_API_KEY){
     const analysis=await analyzeClientBriefing({clientName:client.data.name,briefings:allBriefings.data||[],notes:notes.data||[],strategy:strategy.data||{}});
     const document={...(strategy.data?.strategy_document||{}),ai_briefing_analysis:analysis,ai_analysis_updated_at:completedAt};
     if(strategy.data?.id)await admin.from("client_strategies").update({strategy_document:document,updated_at:completedAt}).eq("id",strategy.data.id);
