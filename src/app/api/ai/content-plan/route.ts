@@ -1,5 +1,6 @@
 import {NextRequest,NextResponse} from "next/server";
 import {supabaseServer} from "@/lib/supabase/server";
+import {generateWithGemini} from "@/lib/ai/gemini";
 export const runtime="nodejs";
 export async function POST(req:NextRequest){
  try{
@@ -18,14 +19,13 @@ export async function POST(req:NextRequest){
    sb.from("content_items").select("title,format,scheduled_at").eq("client_id",clientId).eq("organization_id",orgId).order("created_at",{ascending:false}).limit(40)
   ]);
   if(client.error||!client.data)return NextResponse.json({error:"Cliente não encontrado."},{status:404});
-  const key=process.env.OPENAI_API_KEY;if(!key)return NextResponse.json({error:"Falta configurar OPENAI_API_KEY nas variáveis de ambiente da Vercel."},{status:503});
+  if(!process.env.GEMINI_API_KEY)return NextResponse.json({error:"Falta configurar GEMINI_API_KEY nas variáveis de ambiente da Vercel."},{status:503});
   const requested=body.requested||{};const revise=body.mode==="revise";const context={client:client.data,briefings:briefings.data||[],notes:notes.data||[],strategy:strategy.data||{},recent_content:history.data||[],requested,content_to_revise:revise?body.currentContent:null,revision_instruction:revise?String(body.instruction||""):""};
   if(revise&&!String(body.instruction||"").trim())return NextResponse.json({error:"Escreva o que deseja alterar neste conteúdo."},{status:400});
   const countBreakdown=Object.entries(requested.counts||{}).map(([format,count])=>format+": "+Number(count||0)).join("; ");
   const prompt=revise?"Revise SOMENTE o conteúdo selecionado, preservando seu formato e sua data. Siga a instrução do usuário e mantenha inalterados os demais aspectos que não foram pedidos. Use o contexto da marca e retorne JSON {items:[um único conteúdo], strategic_note:string, notes:[]}. Cada item deve conter format,title,objective,hook,script,caption,cta,pillar,visual_direction. Não invente fatos. CONTEXTO: "+JSON.stringify(context):"Crie um planejamento editorial para redes sociais em português brasileiro, baseado nos dados reais abaixo. A QUANTIDADE É OBRIGATÓRIA: gere exatamente estes números, sem acrescentar nem retirar nenhum: "+countBreakdown+". A soma total precisa ser "+Object.values(requested.counts||{}).reduce((a:any,b:any)=>a+Number(b||0),0)+" itens. Confira a contagem antes de responder. O campo format deve corresponder exatamente ao formato solicitado (reel, post, carousel ou story). Respeite rigorosamente os dias da semana selecionados em daysOfWeek e stories.daysOfWeek; não agende publicações fora deles. Incorpore strategic_instructions como direcionamento prioritário da estratégia deste mês, sem ignorar o posicionamento e o briefing da marca. Cada item deve ter: format, title, objective, hook, script (roteiro/estrutura detalhada), caption (legenda completa), cta, pillar e visual_direction. Não invente informações do negócio. Diferencie ideias e evite repetir conteúdos recentes. Se faltarem dados, use abordagens seguras e registre observações em notes. Retorne JSON {items:[...], strategic_note:string, notes:[string]}. CONTEXTO: "+JSON.stringify(context);
-  const response=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({model:"gpt-6.2-sol",max_completion_tokens:24000,reasoning_effort:"medium",response_format:{type:"json_object"},messages:[{role:"system",content:"Você é diretora de estratégia e conteúdo de uma agência de marketing digital brasileira. Crie conteúdo original, específico e pronto para revisão humana."},{role:"user",content:prompt}]})});
-  if(!response.ok)return NextResponse.json({error:"Erro ao consultar a IA: "+(await response.text()).slice(0,300)},{status:502});
-  const result=await response.json();const parsed=JSON.parse(result.choices?.[0]?.message?.content||"{}");
+  const raw=await generateWithGemini({system:"Você é diretora de estratégia e conteúdo de uma agência de marketing digital brasileira. Crie conteúdo original, específico e pronto para revisão humana. Siga exatamente o formato JSON solicitado.",prompt,maxOutputTokens:24000,temperature:0.65,json:true});
+  let parsed:any;try{parsed=JSON.parse(raw.replace(/^\`\`\`(?:json)?\\s*/i,"").replace(/\\s*\`\`\`$/,""));}catch{throw new Error("O Gemini retornou uma resposta fora do formato JSON. Tente novamente.");}
   const expected=revise?1:Object.values(requested.counts||{}).reduce((a:any,b:any)=>a+Number(b||0),0);
   if(!Array.isArray(parsed.items)||parsed.items.length!==expected){const received=Array.isArray(parsed.items)?parsed.items.length:0;return NextResponse.json({error:revise?"A IA não conseguiu revisar este conteúdo. Tente novamente.":`A IA retornou ${received} de ${expected} conteúdos. Reduza a quantidade de Stories por dia ou tente gerar novamente.`},{status:502});}
   return NextResponse.json({plan:parsed,client:client.data});
