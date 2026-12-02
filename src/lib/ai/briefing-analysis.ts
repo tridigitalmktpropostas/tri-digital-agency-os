@@ -7,5 +7,5 @@ export async function analyzeClientBriefing(input:{clientName:string;briefings:a
   "ESTRATÉGIA ATUAL:\\n"+JSON.stringify(input.strategy??{})
  ].join("\\n\\n");
  const raw=await generateWithGemini({system:"Você é estrategista sênior de uma agência brasileira de marketing digital. Analise somente as informações fornecidas. Não invente fatos; sinalize lacunas. Responda em português brasileiro, de forma prática e estratégica. Retorne JSON com: resumo (string), diagnostico (string), pontos_fortes (array strings), oportunidades (array strings), posicionamento_sugerido (string), pilares_de_conteudo (array strings), direcionamento (array strings), informacoes_faltantes (array strings).",prompt:context,json:true,temperature:0.55,maxOutputTokens:8192});
- try{return JSON.parse(raw.replace(/^\`\`\`(?:json)?\\s*/i,"").replace(/\\s*\`\`\`$/,""));}catch{throw new Error("O Gemini retornou uma análise fora do formato JSON.");}
+ try{return JSON.parse(raw.trim().replace(/^```json\s*/i,"").replace(/\s*```$/,""));}catch{throw new Error("O Gemini retornou uma análise fora do formato JSON.");}
 }
