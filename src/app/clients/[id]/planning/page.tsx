@@ -50,8 +50,8 @@ export default function AIPlanningPage(){
    if(nextStage==="feed"){setPlan(scheduled);setStoriesGenerated(false);}else{setPlan(old=>[...old,...scheduled]);setStoriesGenerated(true);}setStrategicNote(data.plan.strategic_note||"");setNotesAI(old=>[...old,...(data.plan.notes||[])]);
   }catch(e:any){setError(e.message||"Erro ao gerar planejamento.");}finally{setLoading(false);}
  }
- async function saveToCalendar(){
-  if(!organization||!user||!plan.length)return;setSaving(true);setError("");setSuccess("");
+ async function saveToCalendar(items:Idea[]=plan){
+  if(!organization||!user||!items.length)return;setSaving(true);setError("");setSuccess("");
   const sb=supabaseBrowser();
   const rows=items.map((p,i)=>({organization_id:organization.id,client_id:id,title:p.title,objective:p.objective,format:p.format,social_network:"instagram",workflow:"flow",status:"in_review",caption:p.caption,hashtags:[],scheduled_at:p.scheduled_at,metadata:{ai_generated:true,script:p.script,hook:p.hook,cta:p.cta,pillar:p.pillar,visual_direction:p.visual_direction,ai_strategic_note:strategicNote,ai_strategic_instructions:strategicInstructions,objective:p.objective},created_by:user.id,sort_order:i}));
   const {data,error:insertError}=await sb.from("content_items").insert(rows).select("id");
