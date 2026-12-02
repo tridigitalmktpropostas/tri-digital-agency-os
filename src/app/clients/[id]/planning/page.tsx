@@ -4,7 +4,7 @@ import {useParams} from "next/navigation";
 import {useEffect,useMemo,useState} from "react";
 import {supabaseBrowser} from "@/lib/supabase/client";
 import {useWorkspace} from "@/components/workspace-provider";
-import {ArrowLeft,BrainCircuit,CalendarDays,CheckCircle2,LoaderCircle,Sparkles} from "lucide-react";
+import {ArrowLeft,BrainCircuit,CalendarDays,CheckCircle2,LoaderCircle,Sparkles,MessageCircle,Send,Trash2} from "lucide-react";
 type Idea={format:string;title:string;objective:string;hook:string;script:string;caption:string;cta:string;pillar:string;visual_direction:string;scheduled_at?:string;review?:"pending"|"approved"|"rejected";dialogue?:string[];instruction?:string;refining?:boolean};
 const labels:any={reel:"Reels",post:"Posts",carousel:"Carrosséis",story:"Stories"};
 const formatList=["reel","post","carousel","story"];
@@ -18,6 +18,7 @@ export default function AIPlanningPage(){
  const [feedTime,setFeedTime]=useState("18:00"),[storyTime,setStoryTime]=useState("09:00");
  const [plan,setPlan]=useState<Idea[]>([]),[strategicNote,setStrategicNote]=useState(""),[notesAI,setNotesAI]=useState<string[]>([]),[strategicInstructions,setStrategicInstructions]=useState("");
  const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[stage,setStage]=useState<"feed"|"stories">("feed"),[storiesGenerated,setStoriesGenerated]=useState(false),[error,setError]=useState(""),[success,setSuccess]=useState("");
+ const [chatOpen,setChatOpen]=useState(false),[chatMessages,setChatMessages]=useState<{role:"user"|"assistant";content:string}[]>([]),[chatInput,setChatInput]=useState(""),[chatBusy,setChatBusy]=useState(false),[chatError,setChatError]=useState("");
  useEffect(()=>{if(!organization||!id)return;(async()=>{const sb=supabaseBrowser();const [c,b,n]=await Promise.all([
   sb.from("clients").select("id,name,company_name,instagram_handle,website,notes").eq("id",id).eq("organization_id",organization.id).single(),
   sb.from("client_briefings").select("title,questions,answers,completed_at,status").eq("client_id",id).eq("organization_id",organization.id).eq("status","completed").order("completed_at",{ascending:false}),
@@ -62,6 +63,13 @@ export default function AIPlanningPage(){
   else{setSuccess(items.length+" conteúdo(s) adicionado(s) ao calendário como “Em aprovação”.");setPlan(current=>current.filter(p=>!items.includes(p)));}
   setSaving(false);
  }
+ async function sendChat(e?:React.FormEvent){
+  e?.preventDefault();const text=chatInput.trim();if(!text||chatBusy)return;
+  const next=[...chatMessages,{role:"user" as const,content:text}];setChatMessages(next);setChatInput("");setChatBusy(true);setChatError("");
+  try{const res=await fetch("/api/ai/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clientId:id,messages:next})});const data=await res.json();if(!res.ok)throw new Error(data.error||"Não foi possível enviar a mensagem.");setChatMessages(old=>[...old,{role:"assistant",content:data.message}]);}
+  catch(err:any){setChatError(err.message||"Falha ao conversar com o Gemini.");setChatMessages(old=>old.slice(0,-1));setChatInput(text);}
+  finally{setChatBusy(false);}
+ }
  async function updateReview(index:number,review:"approved"|"rejected"){setPlan(current=>current.map((p,i)=>i===index?{...p,review}:p));}
  async function regenerateIdea(index:number){
   const idea=plan[index];if(!idea||!idea.instruction?.trim())return;
@@ -75,7 +83,7 @@ export default function AIPlanningPage(){
  }
  return <div className="module-page">
   <div className="client-breadcrumb"><Link href={"/clients/"+id+"/calendar"}>Calendário editorial</Link><span>›</span><strong>Planejamento com IA</strong></div>
-  <header className="page-head"><div><div className="eyebrow">Estratégia e produção</div><h1 className="heading"><BrainCircuit size={26} style={{verticalAlign:"-5px",marginRight:8}}/>Planejamento com IA</h1><p className="muted">{client?.name||"Cliente"} · A IA considera briefing respondido, informações complementares, estratégia e conteúdos recentes.</p></div><Link className="secondary" href={"/clients/"+id+"/calendar"}><ArrowLeft size={15}/> Voltar ao calendário</Link></header>
+  <header className="page-head"><div><div className="eyebrow">Estratégia e produção</div><h1 className="heading"><BrainCircuit size={26} style={{verticalAlign:"-5px",marginRight:8}}/>Planejamento com IA</h1><p className="muted">{client?.name||"Cliente"} · A IA considera briefing respondido, informações complementares, estratégia e conteúdos recentes.</p></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="secondary" onClick={()=>setChatOpen(true)}><MessageCircle size={16}/> Chat com Gemini</button><Link className="secondary" href={"/clients/"+id+"/calendar"}><ArrowLeft size={15}/> Voltar ao calendário</Link></div></header>
   {error&&<p className="error">{error}</p>}{success&&<p className="status">{success} <Link href={"/clients/"+id+"/calendar"}>Ver calendário</Link></p>}
   <section className="module-panel" style={{marginBottom:18}}><div className="briefing-editor-head"><div><h3><Sparkles size={18} style={{verticalAlign:"-3px",marginRight:7}}/>Configurar planejamento</h3><p className="muted">Escolha o volume de cada formato e o período que a IA deve preencher.</p></div><span className="briefing-status completed">{briefings.length} briefing(s) · {notes.length} nota(s)</span></div>
    <div className="form-grid" style={{marginTop:16}}>
@@ -117,5 +125,24 @@ export default function AIPlanningPage(){
   </article>)}</div>
    <div className="briefing-actions"><button className="button" onClick={()=>saveToCalendar(plan.filter(p=>p.review==="approved"))} disabled={saving||!plan.some(p=>p.review==="approved")}>{saving?"Salvando...":`Adicionar ${plan.filter(p=>p.review==="approved").length} aprovado(s) ao calendário`}</button><button className="secondary" onClick={()=>setPlan([])}>Descartar prévia</button></div>
   </section>}
+  {chatOpen&&<div role="dialog" aria-modal="true" aria-label="Chat com Gemini" style={{position:"fixed",inset:0,zIndex:1000,background:"rgba(8,12,24,.48)",display:"flex",justifyContent:"flex-end"}} onMouseDown={e=>{if(e.target===e.currentTarget)setChatOpen(false);}}>
+   <section style={{width:"min(560px,100%)",height:"100%",background:"var(--panel, #fff)",display:"flex",flexDirection:"column",boxShadow:"-12px 0 40px rgba(0,0,0,.18)"}}>
+    <header style={{padding:"18px 20px",borderBottom:"1px solid var(--border,#e5e7eb)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}>
+     <div style={{display:"flex",alignItems:"center",gap:10}}><span style={{width:38,height:38,borderRadius:12,display:"grid",placeItems:"center",background:"rgba(99,102,241,.12)",color:"var(--primary,#6257d9)"}}><BrainCircuit size={21}/></span><div><b>Gemini</b><div className="muted" style={{fontSize:12}}>Conversa livre · {client?.name||"Tri Digital"}</div></div></div>
+     <div style={{display:"flex",gap:8}}><button className="secondary" title="Nova conversa" onClick={()=>{setChatMessages([]);setChatError("");setChatInput("");}}><Trash2 size={15}/> Limpar</button><button className="secondary" aria-label="Fechar chat" onClick={()=>setChatOpen(false)}>×</button></div>
+    </header>
+    <div style={{flex:1,overflowY:"auto",padding:18,display:"flex",flexDirection:"column",gap:14}}>
+     {chatMessages.length===0&&<div style={{margin:"auto",textAlign:"center",maxWidth:340}}><BrainCircuit size={34} style={{color:"var(--primary,#6257d9)",marginBottom:12}}/><h3 style={{margin:"0 0 8px"}}>Converse com o Gemini</h3><p className="muted">Comece uma conversa do zero. Pergunte, explore ideias ou desenvolva qualquer assunto no seu próprio ritmo.</p></div>}
+     {chatMessages.map((m,i)=><div key={i} style={{alignSelf:m.role==="user"?"flex-end":"stretch",maxWidth:m.role==="user"?"88%":"100%",padding:"12px 14px",borderRadius:14,background:m.role==="user"?"var(--primary,#6257d9)":"var(--surface,rgba(127,127,127,.09))",color:m.role==="user"?"white":"inherit",whiteSpace:"pre-wrap",lineHeight:1.55}}>{m.content}</div>)}
+     {chatBusy&&<div className="muted" style={{display:"flex",alignItems:"center",gap:8}}><LoaderCircle size={16} className="animate-spin"/> Gemini está respondendo...</div>}
+     {chatError&&<p className="error">{chatError}</p>}
+    </div>
+    <form onSubmit={sendChat} style={{padding:14,borderTop:"1px solid var(--border,#e5e7eb)",display:"flex",gap:8,alignItems:"flex-end"}}>
+     <textarea value={chatInput} onChange={e=>setChatInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChat();}}} placeholder="Envie uma mensagem ao Gemini..." rows={2} style={{flex:1,resize:"none",minHeight:54,maxHeight:140}}/>
+     <button className="button" type="submit" disabled={!chatInput.trim()||chatBusy} aria-label="Enviar mensagem" style={{height:48,minWidth:48}}>{chatBusy?<LoaderCircle size={17}/>:<Send size={17}/>}</button>
+    </form>
+    <div className="muted" style={{fontSize:11,textAlign:"center",padding:"0 12px 10px"}}>Enter para enviar · Shift + Enter para pular linha</div>
+   </section>
+  </div>}
  </div>;
 }
