@@ -5,7 +5,7 @@ import {useEffect,useMemo,useState} from "react";
 import {supabaseBrowser} from "@/lib/supabase/client";
 import {useWorkspace} from "@/components/workspace-provider";
 import {ArrowLeft,BrainCircuit,CalendarDays,CheckCircle2,LoaderCircle,Sparkles} from "lucide-react";
-type Idea={format:string;title:string;objective:string;hook:string;script:string;caption:string;cta:string;pillar:string;visual_direction:string;scheduled_at?:string};
+type Idea={format:string;title:string;objective:string;hook:string;script:string;caption:string;cta:string;pillar:string;visual_direction:string;scheduled_at?:string;review?:"pending"|"approved"|"rejected";dialogue?:string[];instruction?:string;refining?:boolean};
 const labels:any={reel:"Reels",post:"Posts",carousel:"Carrosséis",story:"Stories"};
 const formatList=["reel","post","carousel","story"];
 function localDate(d:Date){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");}
@@ -45,7 +45,7 @@ export default function AIPlanningPage(){
     if(idea.format==="story"){d=storyDates[Math.floor(storyIndex/storiesPerDay)%Math.max(1,storyDates.length)]||from;time=storyTime;storyIndex++;}
     else{d=eligible[feedIndex%Math.max(1,eligible.length)]||from;time=feedTime;feedIndex++;}
     const [h,m]=time.split(":").map(Number);d.setHours(h,m,0,0);
-    return {...idea,scheduled_at:d.toISOString()};
+    return {...idea,scheduled_at:d.toISOString(),review:"pending" as const,dialogue:[]};
    });
    if(nextStage==="feed"){setPlan(scheduled);setStoriesGenerated(false);}else{setPlan(old=>[...old,...scheduled]);setStoriesGenerated(true);}setStrategicNote(data.plan.strategic_note||"");setNotesAI(old=>[...old,...(data.plan.notes||[])]);
   }catch(e:any){setError(e.message||"Erro ao gerar planejamento.");}finally{setLoading(false);}
@@ -53,14 +53,25 @@ export default function AIPlanningPage(){
  async function saveToCalendar(){
   if(!organization||!user||!plan.length)return;setSaving(true);setError("");setSuccess("");
   const sb=supabaseBrowser();
-  const rows=plan.map((p,i)=>({organization_id:organization.id,client_id:id,title:p.title,objective:p.objective,format:p.format,social_network:"instagram",workflow:"flow",status:"in_review",caption:p.caption,hashtags:[],scheduled_at:p.scheduled_at,metadata:{ai_generated:true,script:p.script,hook:p.hook,cta:p.cta,pillar:p.pillar,visual_direction:p.visual_direction,ai_strategic_note:strategicNote,ai_strategic_instructions:strategicInstructions,objective:p.objective},created_by:user.id,sort_order:i}));
+  const rows=items.map((p,i)=>({organization_id:organization.id,client_id:id,title:p.title,objective:p.objective,format:p.format,social_network:"instagram",workflow:"flow",status:"in_review",caption:p.caption,hashtags:[],scheduled_at:p.scheduled_at,metadata:{ai_generated:true,script:p.script,hook:p.hook,cta:p.cta,pillar:p.pillar,visual_direction:p.visual_direction,ai_strategic_note:strategicNote,ai_strategic_instructions:strategicInstructions,objective:p.objective},created_by:user.id,sort_order:i}));
   const {data,error:insertError}=await sb.from("content_items").insert(rows).select("id");
   if(insertError){setError(insertError.message);setSaving(false);return;}
-  const steps=(data||[]).flatMap((row:any,i:number)=>{const p=plan[i];return [["theme",p.title],["script",p.script],["media",p.visual_direction],["caption",p.caption]].map(([key,body],j)=>({organization_id:organization.id,content_id:row.id,step_key:key,title:["Tema","Roteiro","Mídia","Legenda"][j],body,status:"pending",sort_order:j}));});
+  const steps=(data||[]).flatMap((row:any,i:number)=>{const p=items[i];return [["theme",p.title],["script",p.script],["media",p.visual_direction],["caption",p.caption]].map(([key,body],j)=>({organization_id:organization.id,content_id:row.id,step_key:key,title:["Tema","Roteiro","Mídia","Legenda"][j],body,status:"pending",sort_order:j}));});
   const {error:stepError}=await sb.from("content_workflow_steps").insert(steps);
   if(stepError)setError("Os conteúdos foram criados, mas houve falha ao criar etapas: "+stepError.message);
-  else{setSuccess(plan.length+" conteúdos adicionados ao calendário como “Em aprovação”. Revise cada peça antes de enviar ao cliente.");setPlan([]);setStoriesGenerated(false);setStage("feed");}
+  else{setSuccess(items.length+" conteúdo(s) adicionado(s) ao calendário como “Em aprovação”.");setPlan(current=>current.filter(p=>!items.includes(p)));}
   setSaving(false);
+ }
+ async function updateReview(index:number,review:"approved"|"rejected"){setPlan(current=>current.map((p,i)=>i===index?{...p,review}:p));}
+ async function regenerateIdea(index:number){
+  const idea=plan[index];if(!idea||!idea.instruction?.trim())return;
+  const instruction=idea.instruction.trim();setPlan(current=>current.map((p,i)=>i===index?{...p,refining:true}:p));setError("");
+  try{
+   const res=await fetch("/api/ai/content-plan",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clientId:id,mode:"revise",currentContent:idea,instruction})});
+   const data=await res.json();if(!res.ok)throw new Error(data.error||"Não foi possível refazer este conteúdo.");
+   const revised=data.plan.items?.[0];if(!revised)throw new Error("A IA não retornou uma nova versão.");
+   setPlan(current=>current.map((p,i)=>i===index?{...p,...revised,scheduled_at:p.scheduled_at,review:"pending",dialogue:[...(p.dialogue||[]),"Você: "+instruction,"IA: Nova versão gerada. Revise os campos atualizados."],instruction:"",refining:false}:p));
+  }catch(e:any){setError(e.message||"Erro ao conversar com a IA.");setPlan(current=>current.map((p,i)=>i===index?{...p,refining:false}:p));}
  }
  return <div className="module-page">
   <div className="client-breadcrumb"><Link href={"/clients/"+id+"/calendar"}>Calendário editorial</Link><span>›</span><strong>Planejamento com IA</strong></div>
@@ -85,11 +96,26 @@ export default function AIPlanningPage(){
    {storiesGenerated&&<p className="status" style={{marginTop:14}}><CheckCircle2 size={17} style={{verticalAlign:"-3px",marginRight:6}}/>Feed e Stories gerados! Revise tudo abaixo e adicione ao calendário.</p>}
    {!briefings.length&&<p className="muted">Este cliente ainda não tem briefing respondido. A IA também considera as informações complementares e a estratégia cadastrada.</p>}
   </section>
-  {!!plan.length&&<section className="module-panel"><div className="briefing-editor-head"><div><h3>Prévia do planejamento gerado</h3><p className="muted">{plan.length} conteúdos · {storiesGenerated?"feed e Stories concluídos":"conteúdos do feed gerados"} · confira antes de enviar ao calendário.</p></div><button className="button" onClick={saveToCalendar} disabled={saving}>{saving?"Salvando...":"Adicionar ao calendário para aprovação"}</button></div>
+  {!!plan.length&&<section className="module-panel"><div className="briefing-editor-head"><div><h3>Prévia do planejamento gerado</h3><p className="muted">{plan.length} conteúdos · {plan.filter(p=>p.review==="approved").length} aprovados · {plan.filter(p=>p.review==="rejected").length} para refazer · escolha individualmente o que vai para o calendário.</p></div><button className="button" onClick={()=>saveToCalendar()} disabled={saving||!plan.length}>{saving?"Salvando...":"Adicionar todos ao calendário"}</button></div>
    {strategicNote&&<div className="briefing-completed-note"><CheckCircle2 size={17}/>{strategicNote}</div>}
    {notesAI.length>0&&<ul>{notesAI.map((n,i)=><li key={i}>{n}</li>)}</ul>}
-   <div style={{display:"grid",gap:12,marginTop:14}}>{plan.map((p,i)=><article className="briefing-question" key={i}><div className="briefing-question-tools"><span>{labels[p.format]||p.format} · {new Date(p.scheduled_at!).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}</span><span>{p.pillar}</span></div><h4>{p.title}</h4><p><b>Objetivo:</b> {p.objective}</p><p><b>Gancho:</b> {p.hook}</p><p style={{whiteSpace:"pre-wrap"}}><b>Roteiro / estrutura:</b> {p.script}</p><p style={{whiteSpace:"pre-wrap"}}><b>Legenda:</b> {p.caption}</p><p><b>CTA:</b> {p.cta}</p><p><b>Direção visual:</b> {p.visual_direction}</p></article>)}</div>
-   <div className="briefing-actions"><button className="button" onClick={saveToCalendar} disabled={saving}>{saving?"Salvando...":"Confirmar e adicionar ao calendário"}</button><button className="secondary" onClick={()=>setPlan([])}>Descartar prévia</button></div>
+   <div style={{display:"grid",gap:12,marginTop:14}}>{plan.map((p,i)=><article className="briefing-question" key={i} style={{border:p.review==="approved"?"1px solid #86d6ae":p.review==="rejected"?"1px solid #f0a4a4":"1px solid var(--border,#e5e7eb)",background:p.review==="approved"?"rgba(34,197,94,.045)":p.review==="rejected"?"rgba(239,68,68,.035)":"var(--panel, white)"}}>
+    <div className="briefing-question-tools"><span>{labels[p.format]||p.format} · {new Date(p.scheduled_at!).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}</span><span>{p.pillar}</span></div>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><h4 style={{margin:"8px 0"}}>{p.title}</h4><span className="briefing-status" style={{background:p.review==="approved"?"#dcfce7":p.review==="rejected"?"#fee2e2":"#fff4d6",color:p.review==="approved"?"#166534":p.review==="rejected"?"#991b1b":"#946200",padding:"5px 10px",borderRadius:20,fontSize:12,fontWeight:700}}>{p.review==="approved"?"Aprovado":p.review==="rejected"?"Não aprovado · refazer":"Aguardando sua avaliação"}</span></div>
+    <p><b>Objetivo:</b> {p.objective}</p><p><b>Gancho:</b> {p.hook}</p><p style={{whiteSpace:"pre-wrap"}}><b>Roteiro / estrutura:</b> {p.script}</p><p style={{whiteSpace:"pre-wrap"}}><b>Legenda:</b> {p.caption}</p><p><b>CTA:</b> {p.cta}</p><p><b>Direção visual:</b> {p.visual_direction}</p>
+    <div className="briefing-actions" style={{marginTop:12}}>
+      <button className="button" onClick={()=>updateReview(i,"approved")} disabled={p.refining}><CheckCircle2 size={15}/> Aprovar conteúdo</button>
+      <button className="secondary" onClick={()=>{updateReview(i,"rejected");setPlan(current=>current.map((x,j)=>j===i?{...x,review:"rejected"}:x));}} disabled={p.refining}>Não aprovar / pedir nova versão</button>
+      {p.review==="approved"&&<button className="secondary" onClick={()=>saveToCalendar([p])} disabled={saving}>Adicionar este ao calendário</button>}
+    </div>
+    {p.review==="rejected"&&<div style={{marginTop:14,padding:14,border:"1px solid var(--border,#e5e7eb)",borderRadius:12,background:"rgba(99,102,241,.035)"}}>
+      <b><Sparkles size={16} style={{verticalAlign:"-3px",marginRight:6}}/>Converse com a IA sobre este conteúdo</b>
+      {(p.dialogue||[]).map((line,j)=><p key={j} className="muted" style={{margin:"8px 0"}}>{line}</p>)}
+      <textarea rows={3} value={p.instruction||""} onChange={e=>setPlan(current=>current.map((x,j)=>j===i?{...x,instruction:e.target.value}:x))} placeholder="Ex.: não gostei do gancho. Quero algo mais provocativo, com uma situação real do dia a dia e sem repetir a ideia anterior." style={{width:"100%",marginTop:8}}/>
+      <button className="button" style={{marginTop:8}} onClick={()=>regenerateIdea(i)} disabled={p.refining||!p.instruction?.trim()}>{p.refining?<><LoaderCircle size={15}/> Gerando nova versão...</>:<><Sparkles size={15}/> Enviar para a IA e refazer só este</>}</button>
+    </div>}
+  </article>)}</div>
+   <div className="briefing-actions"><button className="button" onClick={()=>saveToCalendar(plan.filter(p=>p.review==="approved"))} disabled={saving||!plan.some(p=>p.review==="approved")}>{saving?"Salvando...":`Adicionar ${plan.filter(p=>p.review==="approved").length} aprovado(s) ao calendário`}</button><button className="secondary" onClick={()=>setPlan([])}>Descartar prévia</button></div>
   </section>}
  </div>;
 }
